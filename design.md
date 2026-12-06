@@ -79,6 +79,66 @@ flowchart LR
 | `session` / `account` / `verification` *(Better Auth)* | الجلسات، مزوّدو الدخول، رموز التحقق | Better Auth فقط | لا كتابة يدوية من الكود؛ الجلسات تنتهي تلقائيًا؛ رموز التحقق لمرة واحدة |
 | `audit_log` | `actor_id`, `action`, `target_user_id`, `at` | الخادم تلقائيًا | يُسجَّل كل اطلاع على `national_id`؛ إضافة فقط (لا تعديل ولا حذف) |
 
+### Data Diagram
+
+```mermaid
+erDiagram
+    users ||--o{ bookings : "يحجز"
+    spaces ||--o{ bookings : "تُحجز في يوم"
+    bookings ||--o| check_ins : "حضور واحد كحد أقصى"
+    users ||--o{ check_ins : "يسجّل الحضور (استقبال)"
+
+    users {
+        text id PK "معرّف Better Auth"
+        text name
+        text email UK
+        text role "member / reception / admin"
+        text national_id "مشفّر · للاستقبال والإدارة فقط"
+        timestamptz created_at
+    }
+
+    spaces {
+        uuid id PK "gen_random_uuid()"
+        text name
+        text type "desk / seat / meeting_room"
+        integer capacity "CHECK capacity > 0"
+        text panorama_url "صورة 360°"
+        boolean is_active "تعطيل بدل الحذف"
+        timestamptz created_at
+    }
+
+    bookings {
+        uuid id PK "gen_random_uuid()"
+        uuid space_id FK "spaces.id · ON DELETE RESTRICT"
+        text user_id FK "users.id · بعد إضافة Better Auth"
+        text customer_name
+        text customer_email
+        text customer_phone "اختياري · 09XXXXXXXX"
+        date booking_date "فهرس (space_id, booking_date)"
+        text notes "اختياري · 500 حرف كحد أقصى"
+        text status "confirmed / cancelled"
+        timestamptz created_at
+    }
+
+    check_ins {
+        uuid id PK "gen_random_uuid()"
+        uuid booking_id FK, UK "bookings.id · UNIQUE: حضور واحد لكل حجز"
+        timestamptz checked_in_at "DEFAULT now()"
+        text checked_in_by FK "users.id · حاليًا اسم حساب الموظف"
+    }
+```
+
+**كيف يُقرأ المخطط:**
+
+- **المفاتيح:** `PK` مفتاح أساسي، و`FK` مفتاح مرجعي، و`UK` قيد فريد (UNIQUE). كل المفاتيح الأساسية من نوع `uuid` (انظر سبب ذلك في `db/schema.ts`)، ما عدا `users.id` الذي يولّده Better Auth نصًّا.
+- **`check_ins.booking_id` مفتاح مرجعي وفريد معًا (`FK, UK`).** لذلك العلاقة بين `bookings` و`check_ins` هي «صفر أو واحد» (`||--o|`) وليست «واحد إلى متعدد». قاعدة البيانات نفسها ترفض تسجيل حضور ثانٍ لنفس الحجز، حتى لو سجّله موظفان في اللحظة نفسها (القيد `check_ins_booking_id_unique` في Migration `0002`). الـ API يحوّل هذا الرفض إلى `409 ALREADY_CHECKED_IN`.
+- **`ON DELETE RESTRICT`:** لا يمكن حذف مساحة عليها حجوزات، ولا حذف حجز عليه تسجيل حضور، فيبقى سجل الحضور كاملًا للتقارير.
+- **ما هو مبني الآن وما هو مخطط:**
+  - الجداول `spaces` و`bookings` و`check_ins` موجودة فعلًا (Migrations `0000` إلى `0002`).
+  - جدول `users` يأتي مع Better Auth، واسمه الفعلي عنده `user`.
+  - عند إضافته يُضاف العمود `bookings.user_id`، ويتحوّل `check_ins.checked_in_by` من اسم حساب الموظف المؤقت إلى مرجع لـ `users.id`.
+  - الحجز الحالي يومي (`booking_date`). أما حقول الساعات في الجدول أعلاه (`starts_at` و`ends_at` و`hours`) فتُضاف مع حجز غرف الاجتماعات بالساعة.
+
 ---
 
 ## 4. Cost
