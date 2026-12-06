@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796569466847,
+      "tag": "0000_init_spaces_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796569913708,
+      "tag": "0001_add_booking_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796570614061,
+      "tag": "0002_add_check_ins_and_phone",
+      "breakpoints": true
+    }
+  ]
+}
