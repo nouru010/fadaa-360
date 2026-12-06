@@ -87,8 +87,8 @@ export function CheckInBoard() {
         </div>
         <div className="flex gap-2 text-sm">
           <Stat label="الحجوزات" value={summary?.total} />
-          <Stat label="حضروا" value={summary?.checkedIn} tone="success" />
-          <Stat label="المتبقي" value={summary?.remaining} tone="warning" />
+          <Stat label="تم تسجيل الحضور" value={summary?.checkedIn} tone="success" />
+          <Stat label="بانتظار الوصول" value={summary?.remaining} tone="warning" />
         </div>
       </div>
 
@@ -253,12 +253,7 @@ function CheckInRow({
           <Badge variant="outline" className="font-mono" dir="ltr">
             #{r.code}
           </Badge>
-          {present ? (
-            <Badge variant="success">
-              <CircleCheck />
-              تم تسجيل الحضور
-            </Badge>
-          ) : (
+          {!present && (
             <Badge variant="warning">
               <Clock />
               بانتظار الوصول
@@ -277,11 +272,17 @@ function CheckInRow({
       </div>
 
       {present ? (
-        <Badge variant="success" className="gap-1.5 px-3 py-1.5 text-sm">
-          <CircleCheck className="size-4" />
-          وصل {formatTime(r.checkedInAt!)}
-          {r.checkedInBy && <span className="opacity-70" dir="ltr">· {r.checkedInBy}</span>}
-        </Badge>
+        <div className="flex min-w-0 max-w-full flex-col items-end gap-1">
+          <Badge variant="success" className="gap-1.5 px-3 py-1.5 text-sm">
+            <CircleCheck className="size-4" />
+            تم تسجيل الحضور · {formatTime(r.checkedInAt!)}
+          </Badge>
+          {r.checkedInBy && (
+            <span className="text-muted-foreground max-w-full text-xs break-all">
+              بواسطة <span dir="ltr">{r.checkedInBy}</span>
+            </span>
+          )}
+        </div>
       ) : (
         <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="min-w-36">
           {mutation.isPending ? (

@@ -33,7 +33,7 @@ export function AttendanceReport() {
   const data = query.data;
   const isFuture = date > today;
   const isPast = date < today;
-  const remainingLabel = isPast ? "لم يحضروا" : isFuture ? "متوقَّعون" : "لم يصلوا بعد";
+  const remainingLabel = isPast ? "لم يحضروا" : isFuture ? "متوقَّعون" : "بانتظار الوصول";
   const rate = data && data.summary.total > 0 ? Math.round((data.summary.checkedIn / data.summary.total) * 100) : null;
   const showEmail = data?.viewerRole === "admin";
 
@@ -100,7 +100,7 @@ export function AttendanceReport() {
 
       <div className={cn("grid grid-cols-2 gap-4 lg:grid-cols-4", query.isPlaceholderData && "opacity-60")}>
         <SummaryCard icon={ClipboardCheck} label="إجمالي الحجوزات" value={data?.summary.total} />
-        <SummaryCard icon={UserCheck} label="حضروا" value={data?.summary.checkedIn} tone="success" />
+        <SummaryCard icon={UserCheck} label="تم تسجيل الحضور" value={data?.summary.checkedIn} tone="success" />
         <SummaryCard icon={UserX} label={remainingLabel} value={data?.summary.remaining} tone="warning" />
         <SummaryCard icon={Percent} label="نسبة الحضور" value={rate === null ? undefined : `${rate}%`}>
           <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
@@ -115,7 +115,7 @@ export function AttendanceReport() {
           <div className="bg-muted inline-flex rounded-lg p-1 text-sm" role="tablist" aria-label="تصفية السجلات">
             {(
               [
-                ["present", "حضروا", data?.summary.checkedIn],
+                ["present", "تم تسجيل الحضور", data?.summary.checkedIn],
                 ["absent", remainingLabel, data?.summary.remaining],
                 ["all", "الكل", data?.summary.total],
               ] as const
