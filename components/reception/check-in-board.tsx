@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, Info, Loader2, Phone, RefreshCw, Search, ServerCrash, UserCheck, X } from "lucide-react";
+import { CircleAlert, CircleCheck, ClipboardList, Clock, Info, Loader2, Phone, RefreshCw, Search, ServerCrash, UserCheck, X } from "lucide-react";
 import { ApiError, type AttendanceRecord, type AttendanceResponse, type CheckInResult } from "@/lib/api-client";
 import { todayInLibya } from "@/lib/dates";
 import { formatLongDate, formatPhone, formatTime, matchesBooking } from "@/lib/format";
@@ -57,6 +58,12 @@ export function CheckInBoard() {
         <AlertTitle>تسجيل الحضور لموظفي الاستقبال فقط</AlertTitle>
         <AlertDescription>
           <p>يمكنك متابعة الحضور من صفحة تقرير الحضور.</p>
+          <Button asChild size="sm" variant="outline" className="mt-2">
+            <Link href="/reception/attendance">
+              <ClipboardList />
+              فتح تقرير الحضور
+            </Link>
+          </Button>
         </AlertDescription>
       </Alert>
     );
@@ -118,8 +125,8 @@ export function CheckInBoard() {
           {(
             [
               ["all", "الكل", summary?.total],
-              ["pending", "لم يحضروا", summary?.remaining],
-              ["present", "حضروا", summary?.checkedIn],
+              ["pending", "بانتظار الوصول", summary?.remaining],
+              ["present", "تم تسجيل الحضور", summary?.checkedIn],
             ] as const
           ).map(([key, label, n]) => (
             <button
@@ -246,6 +253,17 @@ function CheckInRow({
           <Badge variant="outline" className="font-mono" dir="ltr">
             #{r.code}
           </Badge>
+          {present ? (
+            <Badge variant="success">
+              <CircleCheck />
+              تم تسجيل الحضور
+            </Badge>
+          ) : (
+            <Badge variant="warning">
+              <Clock />
+              بانتظار الوصول
+            </Badge>
+          )}
         </div>
         <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span>{r.spaceName}</span>
@@ -261,7 +279,8 @@ function CheckInRow({
       {present ? (
         <Badge variant="success" className="gap-1.5 px-3 py-1.5 text-sm">
           <CircleCheck className="size-4" />
-          حضر {formatTime(r.checkedInAt!)}
+          وصل {formatTime(r.checkedInAt!)}
+          {r.checkedInBy && <span className="opacity-70" dir="ltr">· {r.checkedInBy}</span>}
         </Badge>
       ) : (
         <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="min-w-36">

@@ -163,7 +163,7 @@ export function AttendanceReport() {
                     <TableHead>الهاتف</TableHead>
                     {showEmail && <TableHead>البريد الإلكتروني</TableHead>}
                     <TableHead>المساحة</TableHead>
-                    <TableHead>وقت الحضور</TableHead>
+                    <TableHead>وقت الوصول</TableHead>
                     <TableHead>سجّله</TableHead>
                   </TableRow>
                 </TableHeader>
