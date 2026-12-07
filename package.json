@@ -8,7 +8,8 @@
     "start": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx db/seed.ts"
+    "db:seed": "tsx db/seed.ts",
+    "test:last-seat": "node --env-file=.env scripts/last-seat-test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.1",
