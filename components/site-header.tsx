@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, Menu, Orbit, X } from "lucide-react";
+import { CalendarPlus, Menu, X } from "lucide-react";
+import { BrandIcon } from "@/components/brand-mark";
 import { meta } from "@/data/prd";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,7 @@ export function SiteHeader() {
             <Menu className="size-5" />
           </Button>
           <a href="#overview" className="flex items-center gap-2 font-bold">
-            <span className="bg-primary text-primary-foreground grid size-8 place-items-center rounded-lg">
-              <Orbit className="size-5" />
-            </span>
+            <BrandIcon />
             <span>{meta.productName}</span>
           </a>
           <Badge variant="secondary" className="hidden sm:inline-flex">

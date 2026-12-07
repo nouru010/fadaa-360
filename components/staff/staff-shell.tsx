@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, KeyRound, Loader2, LogOut, Orbit, ScanLine, ServerCrash, ShieldCheck } from "lucide-react";
+import { ClipboardList, KeyRound, Loader2, LogOut, ScanLine, ServerCrash, ShieldCheck } from "lucide-react";
+import { BrandIcon } from "@/components/brand-mark";
 import { ApiError, apiFetch, type Staff } from "@/lib/api-client";
 import { authHeader, clearStaffToken, getStaffToken, setStaffToken, staffFetch, STAFF_LOGOUT_EVENT } from "@/lib/staff-session";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -99,9 +100,7 @@ function StaffHeader({ staff }: { staff: Staff }) {
     <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         <Link href="/" className="me-2 flex items-center gap-2 font-bold">
-          <span className="bg-primary text-primary-foreground grid size-8 place-items-center rounded-lg">
-            <Orbit className="size-5" />
-          </span>
+          <BrandIcon />
           <span className="hidden sm:inline">فضاء 360</span>
         </Link>
         <nav className="flex items-center gap-1" aria-label="أقسام الاستقبال">

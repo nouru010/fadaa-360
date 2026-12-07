@@ -13,7 +13,7 @@ const docMeta = [
 export function OverviewSection() {
   return (
     <section id="overview">
-      <div className="from-primary/10 via-accent/40 to-background relative mb-12 overflow-hidden rounded-2xl border bg-gradient-to-bl p-8 md:p-10">
+      <div className="from-primary/10 via-accent/40 to-background relative mb-12 overflow-hidden rounded-lg border border-t-4 border-t-primary bg-gradient-to-bl p-8 md:p-10">
         <div className="border-primary/20 pointer-events-none absolute -top-24 -left-24 size-72 rounded-full border-[24px]" />
         <div className="border-primary/10 pointer-events-none absolute -top-10 -left-10 size-44 rounded-full border-[12px]" />
         <p className="text-primary mb-3 text-sm font-semibold">وثيقة متطلبات المنتج (PRD)</p>
