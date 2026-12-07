@@ -5,6 +5,11 @@
  *   role:username:token;role:username:token
  * مثال: reception:reception1:3f9c…;admin:admin1:a71b…
  *
+ * الدور يُستنتج من الرمز وحده (لا يوجد حقل اسم مستخدم في شاشة الدخول)، لذا
+ * يجب أن يكون لكل حساب رمز مختلف. رمز مشترك بين reception و admin يجعل
+ * الخادم عاجزًا عن التمييز بينهما: يدخل الجميع بآخر دور مطابق (admin)
+ * فيتعطل تسجيل الحضور ويرى الاستقبال بريد المشتركين.
+ *
  * الرمز يُرسل في ترويسة Authorization: Bearer <token>. المقارنة بزمن ثابت
  * (timingSafeEqual على بصمة SHA-256) حتى لا يُستنتج الرمز من زمن الرد.
  */
@@ -32,7 +37,12 @@ function accounts(): Account[] {
       console.warn(`[auth] ignoring malformed STAFF_ACCOUNTS entry for "${username ?? "?"}"`);
       continue;
     }
-    parsed.push({ role, username, tokenDigest: digest(token) });
+    const tokenDigest = digest(token);
+    const clash = parsed.find((a) => a.tokenDigest.equals(tokenDigest));
+    if (clash) {
+      console.warn(`[auth] STAFF_ACCOUNTS: "${username}" shares a token with "${clash.username}" — each account needs its own token`);
+    }
+    parsed.push({ role, username, tokenDigest });
   }
   cached = { raw, accounts: parsed };
   return parsed;
