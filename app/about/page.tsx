@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export const metadata: Metadata = {
   title: "About me | Nordin Alsalik Alazraq",
-  description: "CV of Nordin Alsalik Alazraq and the work behind Fadaa 360.",
+  description: "CV of Nordin Alsalik Alazraq and the Fadaa 360 training project from the Development360 course.",
 };
 
 const CV_PDF = "/Nordin-Alsalik-CV.pdf";
@@ -17,27 +17,27 @@ const CV_PDF = "/Nordin-Alsalik-CV.pdf";
 const fadaaWork = [
   {
     title: "Product requirements (PRD)",
-    text: "Wrote the requirements document that is the home page of this site: goals, user types, functional and non-functional requirements, scope and risks.",
+    text: "Learned to write a requirements document, the home page of this site: goals, user types, requirements, scope and risks.",
   },
   {
-    title: "Technical design",
-    text: "Planned the system: Next.js pages, a Hono API, a PostgreSQL database with Drizzle, and how each requirement maps to tables, server rules and pages.",
+    title: "System planning",
+    text: "Practised planning a web system: Next.js pages, an API, and a PostgreSQL database, and how each requirement turns into tables and pages.",
   },
   {
     title: "Booking without double-booking",
-    text: "Built the booking page and API. The server locks the space while it counts overlapping bookings, so two people can never take the last seat at the same moment. A test proves it.",
+    text: "Worked on the booking page for desks, seats and meeting rooms, and learned how to stop two people from booking the same last seat at the same moment.",
   },
   {
     title: "Reception check-in and attendance",
-    text: "Built the staff screens for checking members in and viewing daily attendance, with clear status labels for every booking.",
+    text: "Worked on the staff screens for checking members in and viewing daily attendance.",
   },
   {
     title: "Staff login and permissions",
-    text: "Added separate reception and admin accounts. Each role only sees and does what it is allowed to.",
+    text: "Learned how separate reception and admin logins keep each role to what it is allowed to see and do.",
   },
   {
     title: "Brand and deployment",
-    text: "Applied the TANMIA 360 red identity with light and dark modes, and deployed the site on Vercel with a hosted PostgreSQL database.",
+    text: "Applied the brand colours with light and dark modes, and put the website online with Vercel.",
   },
 ];
 
@@ -74,7 +74,7 @@ export default function AboutPage() {
         <section className="space-y-4">
           <Badge variant="secondary">About me</Badge>
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Nordin Alsalik Alazraq</h1>
-          <p className="text-muted-foreground text-lg">Information Technology student · Builder of Fadaa 360</p>
+          <p className="text-muted-foreground text-lg">Information Technology student · Development360 trainee</p>
           <ul className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <li className="flex items-center gap-1.5">
               <MapPin className="size-4" /> Zliten, Libya
@@ -98,7 +98,7 @@ export default function AboutPage() {
               </a>
             </Button>
             <Button asChild variant="outline">
-              <a href="#fadaa-360">My work on Fadaa 360</a>
+              <a href="#fadaa-360">My Fadaa 360 training project</a>
             </Button>
           </div>
         </section>
@@ -108,19 +108,20 @@ export default function AboutPage() {
           <SectionTitle>Profile</SectionTitle>
           <p className="max-w-prose leading-relaxed">
             Motivated Information Technology student at Al-Asmariya Islamic University with hands-on experience
-            building web pages and a foundation in Java programming and databases. I designed and built Fadaa 360,
-            a booking and reception system for a coworking space. I enjoy learning, working in a team, and gaining
-            practical experience in software development and IT.
+            building web pages and a foundation in Java programming and databases. As a trainee in the Development360
+            course, run by Museb, I worked on Fadaa 360, a training project, with guidance from the course instructors.
+            I enjoy learning, working in a team, and gaining practical experience in software development and IT.
           </p>
         </section>
 
         {/* Fadaa 360 */}
         <section id="fadaa-360" className="scroll-mt-20">
-          <SectionTitle>My work on Fadaa 360</SectionTitle>
+          <SectionTitle>Fadaa 360 · Training project</SectionTitle>
           <p className="text-muted-foreground mb-6 max-w-prose">
-            Fadaa 360 is a platform for the TANMIA 360 coworking space in Benghazi. Members book desks, seats and
-            meeting rooms; reception staff check them in and track attendance. I took it from requirements to a live
-            website.
+            Fadaa 360 is a training project from the Development360 course, run by Museb. The brief was a booking and
+            reception system for the TANMIA 360 coworking space in Benghazi: members book desks, seats and meeting
+            rooms, and reception staff check them in and track attendance. I built it step by step with guidance from
+            the course instructors, from requirements to a live website. Here is what I worked on and learned.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {fadaaWork.map((w) => (
