@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, Menu, X } from "lucide-react";
+import { CalendarPlus, Menu, UserRound, X } from "lucide-react";
 import { BrandIcon } from "@/components/brand-mark";
 import { meta } from "@/data/prd";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,12 @@ export function SiteHeader() {
           </Badge>
           <div className="ms-auto flex items-center gap-2">
             <Badge variant="warning" className="hidden md:inline-flex">{meta.status}</Badge>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/about" aria-label="عنّي — سيرتي الذاتية">
+                <UserRound />
+                <span className="hidden sm:inline">عنّي</span>
+              </Link>
+            </Button>
             <Button asChild size="sm">
               <Link href="/book">
                 <CalendarPlus />
