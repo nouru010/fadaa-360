@@ -10,6 +10,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed.ts",
     "user:create": "tsx scripts/create-user.ts",
+    "staff:seed": "tsx scripts/seed-staff.ts",
     "test:last-seat": "node --env-file=.env scripts/last-seat-test.mjs"
   },
   "dependencies": {
