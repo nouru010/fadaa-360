@@ -9,6 +9,8 @@
  * - إن وُجد وهو حساب مشترك عادي: يتوقف السكربت ولا يرقّيه أبدًا (منع تبنّي حساب سجّله غريب).
  * - كلمات المرور عشوائية تُطبع مرة واحدة في الطرفية فقط (لا تُحفظ في أي ملف)،
  *   أو تُحدَّد عبر SEED_ADMIN_PASSWORD و SEED_RECEPTION_PASSWORD.
+ * - SEED_TARGET=production: يرفض أي قاعدة على localhost (حماية من التشغيل على القاعدة الخطأ).
+ * - SEED_VERIFY_URL=https://…: بعد التجهيز يسجّل الدخول فعليًا على الموقع بكل حساب ويطبع النتيجة.
  */
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
@@ -27,19 +29,28 @@ function randomPassword(): string {
 }
 
 async function main() {
+  // تحقّق من مصدر الاتصال قبل فتح القاعدة: رابط فارغ يجعل pg يتصل بـ localhost بصمت
+  const envFile = process.env.DOTENV_CONFIG_PATH || process.env.DOTENV_PATH || ".env";
+  const rawUrl = process.env.DATABASE_URL?.trim();
+  if (!rawUrl) throw new Error(`DATABASE_URL فارغ أو غير موجود في ${envFile} — لم يُقرأ رابط القاعدة`);
+  let host: string;
+  try {
+    host = new URL(rawUrl).hostname;
+  } catch {
+    throw new Error(`DATABASE_URL في ${envFile} ليس رابطًا صالحًا`);
+  }
+  const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+  if (process.env.SEED_TARGET === "production" && isLocal) {
+    throw new Error(`SEED_TARGET=production لكن القاعدة ${host} محلية — تحقّق من ملف ${envFile}`);
+  }
+
   const { db } = await import("../db");
   const { account, session, user } = await import("../db/schema");
   const { auth } = await import("../server/better-auth");
   const ctx = await auth.$context;
 
-  const host = (() => {
-    try {
-      return new URL(process.env.DATABASE_URL ?? "").hostname;
-    } catch {
-      return "?";
-    }
-  })();
-  console.log(`قاعدة البيانات: ${host}\n`);
+  console.log(`ملف البيئة: ${envFile}`);
+  console.log(`قاعدة البيانات: ${host}${isLocal ? " (محلية)" : ""}\n`);
 
   const results: { role: Role; username: string; email: string; password: string; action: string }[] = [];
 
@@ -132,6 +143,33 @@ async function main() {
     console.log(`  كلمة المرور  : ${r.password}`);
   }
   console.log("\nادخل من /login باسم المستخدم أو البريد.");
+
+  // تحقّق نهائي: دخول حقيقي على الموقع بكل حساب (يثبت أن الموقع يقرأ القاعدة نفسها)
+  const verifyUrl = process.env.SEED_VERIFY_URL?.trim().replace(/\/+$/, "");
+  if (verifyUrl) {
+    console.log(`\nالتحقق من الدخول على ${verifyUrl}/login:`);
+    let allOk = true;
+    for (const r of results) {
+      try {
+        const res = await fetch(`${verifyUrl}/api/auth/sign-in/username`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: verifyUrl },
+          body: JSON.stringify({ username: r.username, password: r.password }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { user?: { role?: string }; code?: string };
+        const ok = res.ok && body.user?.role === r.role;
+        if (!ok) allOk = false;
+        console.log(`  ${ok ? "✔" : "✖"} ${r.username}: ${ok ? `نجح الدخول (${body.user?.role})` : `فشل — ${res.status} ${body.code ?? ""}`}`);
+      } catch (err) {
+        allOk = false;
+        console.log(`  ✖ ${r.username}: تعذّر الاتصال بالموقع — ${err instanceof Error ? err.message : err}`);
+      }
+    }
+    if (!allOk) {
+      console.log("\n  الموقع لم يقبل هذه البيانات: غالبًا يتصل بقاعدة غير التي جُهّزت للتو، أو أن آخر نشر لا يتضمن الدخول باسم المستخدم.");
+      process.exit(2);
+    }
+  }
   process.exit(0);
 }
 
