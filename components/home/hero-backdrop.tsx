@@ -13,7 +13,7 @@ const STILL_AT = 0.55;
  * Quiet hero background: a low-contrast mountain road with a cyclist slowly
  * climbing it. Pure inline SVG with SMIL animation, so there is no file to
  * download, no animation loop in JS and no layout work. Motion stops for
- * prefers-reduced-motion, small screens, weak or data-saving devices, and
+ * prefers-reduced-motion and weak or data-saving devices, and
  * whenever the hero is off screen or the tab is hidden.
  */
 export function HeroBackdrop() {
@@ -24,13 +24,12 @@ export function HeroBackdrop() {
     if (!svg) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const small = window.matchMedia("(max-width: 640px)");
     const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
     const weak = (nav.hardwareConcurrency ?? 8) <= 2 || nav.connection?.saveData === true;
     let onScreen = true;
 
     const sync = () => {
-      const still = reduced.matches || small.matches || weak;
+      const still = reduced.matches || weak;
       if (still) {
         svg.setCurrentTime(CLIMB_SECONDS * STILL_AT);
         svg.pauseAnimations();
@@ -47,14 +46,12 @@ export function HeroBackdrop() {
     });
     observer.observe(svg);
     reduced.addEventListener("change", sync);
-    small.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     sync();
 
     return () => {
       observer.disconnect();
       reduced.removeEventListener("change", sync);
-      small.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
