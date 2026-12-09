@@ -17,6 +17,7 @@ import type { Space } from "@/lib/api-client";
 import { todayInLibya } from "@/lib/dates";
 import { formatLongDate } from "@/lib/format";
 import { CLOSING_HOUR, OPENING_HOUR, formatSlot } from "@/lib/hours";
+import { HeroBackdrop } from "@/components/home/hero-backdrop";
 import { currentViewer } from "@/lib/server-session";
 import { listPublicSpaces } from "@/server/spaces";
 import { listActivePlans } from "@/server/plans";
@@ -69,7 +70,8 @@ export default async function Home() {
 
       <main>
         {/* ---------- الواجهة ---------- */}
-        <section className="border-b">
+        <section className="relative isolate overflow-hidden border-b">
+          <HeroBackdrop />
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.3fr_1fr] md:items-center md:py-24">
             <div className="space-y-6">
               <Badge variant="secondary" className="gap-1.5">
