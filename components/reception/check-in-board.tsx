@@ -242,7 +242,7 @@ export function CheckInBoard() {
           onClick={() => setScannerOpen((o) => !o)}
           aria-expanded={scannerOpen}
         >
-          <QrCode className="text-primary size-5" />
+          <QrCode className="text-brand size-5" />
           مسح رمز QR
           <span className="text-muted-foreground text-xs font-normal">يسجّل الحضور فور قراءة رمز المشترك</span>
           <ChevronDown className={cn("ms-auto size-4 transition-transform", scannerOpen && "rotate-180")} />

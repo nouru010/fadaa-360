@@ -191,7 +191,7 @@ export function BookingForm({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-xl">
-          <CalendarCheck className="text-primary size-5" />
+          <CalendarCheck className="text-brand size-5" />
           احجز مساحتك
         </CardTitle>
         <CardDescription>اختر المساحة والتاريخ ووقت الوصول، وسنؤكد حجزك فورًا مع رمز QR.</CardDescription>
@@ -204,13 +204,13 @@ export function BookingForm({
           {plan ? (
             <div className="bg-primary/5 border-primary/30 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
               <div className="flex items-center gap-2">
-                <Tags className="text-primary size-4" />
+                <Tags className="text-brand size-4" />
                 <span>
                   الباقة: <strong>{plan.name}</strong> · {formatPrice(plan.price)} {billingUnit[plan.billing]}
                   {plan.spaceType ? ` · ${spaceTypeLabel[plan.spaceType]} فقط` : ""}
                 </span>
               </div>
-              <Link href="/pricing" className="text-primary text-xs underline">
+              <Link href="/pricing" className="text-brand text-xs underline">
                 تغيير الباقة
               </Link>
               {fieldErrors.planId && (

@@ -50,7 +50,7 @@ export function PricingPlans({ plans, failed = false }: { plans: PublicPlan[]; f
             )}
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
-                <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-lg">
+                <span className="bg-primary/10 text-brand grid size-11 place-items-center rounded-lg">
                   <Icon className="size-5" />
                 </span>
                 <Badge variant="outline">
