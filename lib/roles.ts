@@ -22,5 +22,8 @@ export function safeNext(next: string | null | undefined): string | null {
   }
   if (url.origin !== PLACEHOLDER_ORIGIN) return null;
   if (url.pathname.startsWith("/login") || url.pathname.startsWith("/register")) return null;
-  return url.pathname + url.search + url.hash;
+  // نتحقق من الناتج بعد التطبيع أيضًا: "/.//evil.com" يصبح "//evil.com" (رابط خارجي نسبي البروتوكول)
+  const out = url.pathname + url.search + url.hash;
+  if (out.startsWith("//") || out.includes("\\")) return null;
+  return out;
 }
