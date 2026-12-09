@@ -1,38 +1,41 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { BrandIcon } from "@/components/brand-mark";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { BookingForm } from "@/components/booking/booking-form";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { MemberHeader } from "@/components/member/member-header";
+import { requireViewer } from "@/lib/server-session";
+import { getActivePlan } from "@/server/plans";
 
 export const metadata: Metadata = {
   title: "احجز مساحة | فضاء 360",
   description: "احجز مكتبًا أو مقعدًا أو غرفة اجتماعات في فضاء 360 — تنمية 360 بنغازي",
 };
 
-export default function BookPage() {
+type Search = { space?: string | string[]; plan?: string | string[] };
+const uuidOrEmpty = (v: string | string[] | undefined) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : "");
+
+export default async function BookPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  // ?space=<uuid> من زر «احجز» في الصفحة الرئيسية يختار المساحة مسبقًا
+  const initialSpaceId = uuidOrEmpty(params.space);
+  // ?plan=<uuid> من زر باقة يومية في صفحة الأسعار
+  const planId = uuidOrEmpty(params.plan);
+
+  // الحجز مربوط بحساب المشترك؛ بعد الدخول يعود لنفس المساحة/الباقة
+  const qs = new URLSearchParams();
+  if (planId) qs.set("plan", planId);
+  if (initialSpaceId) qs.set("space", initialSpaceId);
+  const viewer = await requireViewer(qs.size ? `/book?${qs}` : "/book");
+
+  const plan = planId ? await getActivePlan(planId) : null;
+  // الباقة الشهرية لا تُحجز بيوم: تذهب لطلب الاشتراك
+  if (plan?.billing === "monthly") redirect(`/subscribe?plan=${plan.id}`);
+
   return (
     <div className="min-h-dvh">
-      <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-2xl items-center gap-3 px-4">
-          <Link href="/" className="flex items-center gap-2 font-bold">
-            <BrandIcon />
-            فضاء 360
-          </Link>
-          <div className="ms-auto flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/">
-                <ArrowRight />
-                وثيقة المتطلبات
-              </Link>
-            </Button>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      <MemberHeader viewer={viewer} />
       <main className="mx-auto max-w-2xl px-4 py-10">
-        <BookingForm />
+        <BookingForm viewer={viewer} initialSpaceId={initialSpaceId} plan={plan} planMissing={!!planId && !plan} />
       </main>
     </div>
   );

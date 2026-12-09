@@ -6,9 +6,22 @@ export type ApiErrorBody = {
   requestId?: string;
   capacity?: number;
   booked?: number;
+  // أخطاء تسجيل الحضور تحمل تفاصيل الحجز ليعرف الموظف لمن هذا الرمز
+  bookingId?: string;
+  code?: string;
+  customerName?: string;
+  customerPhone?: string | null;
+  spaceName?: string;
+  bookingDate?: string;
+  startTime?: string | null;
+  today?: string;
   // ALREADY_CHECKED_IN
   checkedInAt?: string;
   checkedInBy?: string;
+  // رموز الاشتراكات الشهرية
+  subscriptionId?: string;
+  planName?: string;
+  endDate?: string | null;
 };
 
 export class ApiError extends Error {
@@ -33,25 +46,97 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 }
 
 export type Space = { id: string; name: string; type: "desk" | "seat" | "meeting_room"; capacity: number };
+/** GET /api/spaces: مساحة نشطة مع إشغال التاريخ المطلوب */
+export type PublicSpace = Space & { booked: number; remaining: number };
 export type Booking = {
   id: string;
+  code: string;
   spaceId: string;
   spaceName: string;
   customerName: string;
   customerEmail: string;
   customerPhone: string | null;
   bookingDate: string;
+  startTime: string | null;
   notes: string | null;
+  /** رمز QR السري — يصل لصاحب الحجز فقط */
+  qrToken: string;
   remaining: number;
+  planName: string | null;
+  priceAtBooking: number | null;
 };
 
-export type StaffRole = "reception" | "admin";
-export type Staff = { username: string; role: StaffRole };
+/** GET /api/plans: باقة نشطة كما تُعرض للزائر (المصدر: جدول plans) */
+export type PlanBilling = "per_day" | "monthly";
+export type PublicPlan = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  billing: PlanBilling;
+  spaceType: Space["type"] | null;
+  features: string[];
+  highlighted: boolean;
+};
+export type AdminPlan = PublicPlan & { sortOrder: number; isActive: boolean; activeSubscriptions: number };
+
+/** الحالة الظاهرة: expired محسوبة من تاريخ النهاية */
+export type SubscriptionState = "pending" | "active" | "expired" | "cancelled";
+export type MySubscription = {
+  id: string;
+  code: string;
+  planName: string;
+  price: number;
+  customerName: string;
+  state: SubscriptionState;
+  startDate: string | null;
+  endDate: string | null;
+  qrToken: string;
+  createdAt: string;
+};
+export type StaffSubscription = {
+  id: string;
+  code: string;
+  customerName: string;
+  customerPhone: string | null;
+  memberName: string | null;
+  planName: string;
+  price: number;
+  state: SubscriptionState;
+  startDate: string | null;
+  endDate: string | null;
+  activatedBy: string | null;
+  createdAt: string;
+};
+
+export type UserRole = "member" | "reception" | "admin";
+export type Viewer = { id: string; name: string; email: string; role: UserRole };
+export type StaffRole = Exclude<UserRole, "member">;
+
+export type MyBooking = {
+  id: string;
+  code: string;
+  spaceName: string;
+  spaceType: Space["type"];
+  bookingDate: string;
+  startTime: string | null;
+  customerName: string;
+  status: "confirmed" | "cancelled";
+  notes: string | null;
+  planName: string | null;
+  priceAtBooking: number | null;
+  qrToken: string;
+  checkedInAt: string | null;
+};
+
+export type AdminSpace = Space & { isActive: boolean; createdAt: string; upcomingBookings: number };
+export type AdminUser = { id: string; name: string; email: string; role: UserRole; createdAt: string };
 
 export type AttendanceRecord = {
   bookingId: string;
   code: string;
   customerName: string;
+  startTime: string | null;
   customerPhone: string | null;
   /** يُرسل للإدارة فقط */
   customerEmail?: string;
@@ -59,21 +144,61 @@ export type AttendanceRecord = {
   spaceType: Space["type"];
   checkedInAt: string | null;
   checkedInBy: string | null;
+  method: "qr" | "manual" | null;
+};
+
+/** حضور مشترك شهري في اليوم (ليس حجزًا) */
+export type SubscriberVisit = {
+  checkInId: string;
+  subscriptionId: string;
+  code: string;
+  customerName: string;
+  customerPhone: string | null;
+  planName: string;
+  endDate: string | null;
+  checkedInAt: string;
+  checkedInBy: string;
+  method: "qr" | "manual";
 };
 
 export type AttendanceResponse = {
   date: string;
   isToday: boolean;
-  viewerRole: StaffRole;
-  summary: { total: number; checkedIn: number; remaining: number };
+  viewerRole: UserRole;
+  summary: { total: number; checkedIn: number; remaining: number; viaQr: number; subscribers: number };
   records: AttendanceRecord[];
+  subscriberVisits: SubscriberVisit[];
 };
 
-export type CheckInResult = {
+type CheckInBase = {
+  id: string;
+  code: string;
+  customerName: string;
+  customerPhone: string | null;
+  memberName: string;
+  memberSince: string;
+  checkedInAt: string;
+  checkedInBy: string;
+  method: "qr" | "manual";
+};
+/** نتيجة المسح: حجز يومي أو اشتراك شهري */
+export type CheckInResult =
+  | (BookingCheckIn & { kind: "booking" })
+  | (CheckInBase & { kind: "subscription"; subscriptionId: string; planName: string; startDate: string; endDate: string });
+
+export type BookingCheckIn = {
   id: string;
   bookingId: string;
   code: string;
   customerName: string;
+  customerPhone: string | null;
+  /** اسم حساب المشترك (قد يختلف عن الاسم المكتوب في الحجز) */
+  memberName: string;
+  memberSince: string;
+  spaceName: string;
+  bookingDate: string;
+  startTime: string | null;
   checkedInAt: string;
   checkedInBy: string;
+  method: "qr" | "manual";
 };

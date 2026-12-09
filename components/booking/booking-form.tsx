@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, CircleAlert, CircleCheck, Loader2, RotateCcw, ServerCrash, Users } from "lucide-react";
-import { ApiError, apiFetch, type Booking, type Space } from "@/lib/api-client";
+import { CalendarCheck, CircleAlert, CircleCheck, Clock, Loader2, QrCode, RotateCcw, ServerCrash, Tags, Users } from "lucide-react";
+import { ApiError, apiFetch, type Booking, type PublicPlan, type PublicSpace, type Viewer } from "@/lib/api-client";
+import { billingUnit, formatPrice, spaceTypeLabel } from "@/lib/pricing";
+import { availableSlots, CLOSING_HOUR, formatSlot, OPENING_HOUR } from "@/lib/hours";
+import { staffFetch } from "@/lib/staff-session";
+import { BookingQr } from "@/components/booking/booking-qr";
 import { todayInLibya } from "@/lib/dates";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,20 +21,13 @@ import { Textarea } from "@/components/ui/textarea";
 type FormValues = {
   spaceId: string;
   customerName: string;
-  customerEmail: string;
   customerPhone: string;
   bookingDate: string;
+  startTime: string;
   notes: string;
 };
-type Field = keyof FormValues;
+type Field = keyof FormValues | "planId";
 
-const emptyForm: FormValues = { spaceId: "", customerName: "", customerEmail: "", customerPhone: "", bookingDate: "", notes: "" };
-
-const spaceTypeLabel: Record<Space["type"], string> = {
-  desk: "مكتب",
-  seat: "مقعد مشترك",
-  meeting_room: "غرفة اجتماعات",
-};
 
 const dateFormatter = new Intl.DateTimeFormat("ar-LY", {
   weekday: "long",
@@ -40,22 +38,53 @@ const dateFormatter = new Intl.DateTimeFormat("ar-LY", {
 });
 const formatDate = (iso: string) => dateFormatter.format(new Date(`${iso}T00:00:00Z`));
 
-export function BookingForm() {
+export function BookingForm({
+  viewer,
+  initialSpaceId = "",
+  plan = null,
+  planMissing = false,
+}: {
+  viewer: Viewer;
+  initialSpaceId?: string;
+  /** الباقة اليومية المختارة من صفحة الأسعار (تحصر المساحات بنوعها وتُحفظ مع الحجز) */
+  plan?: PublicPlan | null;
+  /** ?plan= لباقة غير موجودة أو معطّلة */
+  planMissing?: boolean;
+}) {
   const queryClient = useQueryClient();
+  const today = todayInLibya();
+  // الاسم من الحساب افتراضيًا، والبريد من الحساب دائمًا (يضبطه الخادم)
+  const emptyForm: FormValues = {
+    spaceId: initialSpaceId,
+    customerName: viewer.name,
+    customerPhone: "",
+    bookingDate: today,
+    startTime: "",
+    notes: "",
+  };
   const [values, setValues] = useState<FormValues>(emptyForm);
   // أخطاء الحقول القادمة من الخادم (400)؛ تُمسح لكل حقل عند تعديله
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
 
+  // المساحات مع المقاعد المتبقية في التاريخ المختار (تتحدّث عند تغيير التاريخ)
+  const dateForQuery = /^\d{4}-\d{2}-\d{2}$/.test(values.bookingDate) && values.bookingDate >= today ? values.bookingDate : today;
   const spacesQuery = useQuery({
-    queryKey: ["spaces"],
-    queryFn: () => apiFetch<{ spaces: Space[] }>("/api/spaces").then((r) => r.spaces),
+    queryKey: ["spaces", dateForQuery],
+    queryFn: () => apiFetch<{ spaces: PublicSpace[] }>(`/api/spaces?date=${dateForQuery}`).then((r) => r.spaces),
+    placeholderData: (prev) => prev,
   });
+  const slots = availableSlots(values.bookingDate, today);
 
   const mutation = useMutation({
     mutationFn: (input: FormValues) =>
-      apiFetch<{ booking: Booking }>("/api/bookings", {
+      staffFetch<{ booking: Booking }>("/api/bookings", {
         method: "POST",
-        body: JSON.stringify({ ...input, notes: input.notes || undefined, customerPhone: input.customerPhone || undefined }),
+        body: JSON.stringify({
+          ...input,
+          planId: plan?.id,
+          notes: input.notes || undefined,
+          customerPhone: input.customerPhone || undefined,
+        }),
       }).then((r) => r.booking),
     onMutate: () => setFieldErrors({}),
     onError: (err) => {
@@ -71,13 +100,23 @@ export function BookingForm() {
         queryClient.invalidateQueries({ queryKey: ["spaces"] });
       }
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["spaces"] });
+    },
   });
 
   const update = (field: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setValues((v) => ({ ...v, [field]: e.target.value }));
+    const value = e.target.value;
+    setValues((v) => {
+      const next = { ...v, [field]: value };
+      // تغيير التاريخ قد يجعل الوقت المختار ماضيًا (اليوم): نفرغه
+      if (field === "bookingDate" && next.startTime && !availableSlots(value, today).includes(next.startTime)) next.startTime = "";
+      return next;
+    });
     if (fieldErrors[field]) setFieldErrors(({ [field]: _removed, ...rest }) => rest);
     // تعديل المساحة أو التاريخ بعد تنبيه الامتلاء يعني محاولة جديدة: أخفِ التنبيه
-    if (mutation.isError && (field === "spaceId" || field === "bookingDate")) mutation.reset();
+    if (mutation.isError && (field === "spaceId" || field === "bookingDate" || field === "startTime")) mutation.reset();
   };
 
   const onSubmit = (e: React.FormEvent) => {
@@ -102,16 +141,19 @@ export function BookingForm() {
             <CircleCheck className="size-8" />
           </span>
           <CardTitle className="text-xl">تم تأكيد حجزك بنجاح</CardTitle>
-          <CardDescription>أرسلنا التفاصيل إلى {b.customerEmail}</CardDescription>
+          <CardDescription>أبرز رمز QR هذا عند الاستقبال يوم الحجز لتسجيل حضورك في ثوانٍ.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          <BookingQr qrToken={b.qrToken} code={b.code} bookingDate={b.bookingDate} startTime={b.startTime} spaceName={b.spaceName} />
           <dl className="divide-y rounded-lg border text-sm">
             {[
               ["المساحة", b.spaceName],
+              ...(b.planName ? [["الباقة", `${b.planName}${b.priceAtBooking != null ? ` · ${formatPrice(b.priceAtBooking)}` : ""}`]] : []),
               ["التاريخ", formatDate(b.bookingDate)],
+              ...(b.startTime ? [["الوقت", formatSlot(b.startTime)]] : []),
               ["الاسم", b.customerName],
               ...(b.notes ? [["ملاحظات", b.notes]] : []),
-              ["رقم الحجز", b.id.slice(0, 8).toUpperCase()],
+              ["البريد", b.customerEmail],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
                 <dt className="text-muted-foreground">{k}</dt>
@@ -119,17 +161,28 @@ export function BookingForm() {
               </div>
             ))}
           </dl>
-          <Button className="w-full" variant="outline" onClick={startOver}>
-            <RotateCcw />
-            حجز جديد
-          </Button>
+          <p className="text-muted-foreground text-center text-xs">تجد الرمز دائمًا في صفحة «حجوزاتي».</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button asChild variant="secondary">
+              <Link href="/my-bookings">
+                <QrCode />
+                حجوزاتي
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={startOver}>
+              <RotateCcw />
+              حجز جديد
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
   }
 
   const error = mutation.error instanceof ApiError ? mutation.error : null;
-  const selectedSpace = spacesQuery.data?.find((s) => s.id === values.spaceId);
+  // باقة لنوع مساحة محدد: نعرض المساحات المطابقة فقط
+  const availableSpaces = spacesQuery.data?.filter((s) => !plan?.spaceType || s.type === plan.spaceType);
+  const selectedSpace = availableSpaces?.find((s) => s.id === values.spaceId);
   const busy = mutation.isPending;
 
   return (
@@ -139,12 +192,42 @@ export function BookingForm() {
           <CalendarCheck className="text-primary size-5" />
           احجز مساحتك
         </CardTitle>
-        <CardDescription>اختر المساحة والتاريخ، وسنؤكد حجزك فورًا.</CardDescription>
+        <CardDescription>اختر المساحة والتاريخ ووقت الوصول، وسنؤكد حجزك فورًا مع رمز QR.</CardDescription>
       </CardHeader>
       <CardContent>
         {/* noValidate: التحقق المرجعي على الخادم (Zod)، وأخطاؤه تُعرض بجانب كل حقل */}
         <form onSubmit={onSubmit} noValidate className="space-y-5" aria-busy={busy}>
           <FormStatus error={error} onRetry={() => mutation.mutate(values)} busy={busy} />
+
+          {plan ? (
+            <div className="bg-primary/5 border-primary/30 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+              <div className="flex items-center gap-2">
+                <Tags className="text-primary size-4" />
+                <span>
+                  الباقة: <strong>{plan.name}</strong> · {formatPrice(plan.price)} {billingUnit[plan.billing]}
+                  {plan.spaceType ? ` · ${spaceTypeLabel[plan.spaceType]} فقط` : ""}
+                </span>
+              </div>
+              <Link href="/pricing" className="text-primary text-xs underline">
+                تغيير الباقة
+              </Link>
+              {fieldErrors.planId && (
+                <p className="text-destructive w-full text-sm" role="alert">
+                  {fieldErrors.planId}
+                </p>
+              )}
+            </div>
+          ) : planMissing ? (
+            <Alert variant="warning">
+              <CircleAlert />
+              <AlertTitle>الباقة المختارة لم تعد متاحة</AlertTitle>
+              <AlertDescription>
+                <p>
+                  يمكنك متابعة الحجز بدون باقة، أو <Link href="/pricing" className="underline">اختيار باقة أخرى</Link>.
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           <FieldRow id="spaceId" label="المساحة" error={fieldErrors.spaceId}>
             <NativeSelect
@@ -156,9 +239,9 @@ export function BookingForm() {
               aria-describedby={fieldErrors.spaceId ? "spaceId-error" : undefined}
             >
               <option value="">{spacesQuery.isPending ? "جارٍ تحميل المساحات…" : "اختر مساحة"}</option>
-              {spacesQuery.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {spaceTypeLabel[s.type]}
+              {availableSpaces?.map((s) => (
+                <option key={s.id} value={s.id} disabled={s.remaining === 0 && s.id !== values.spaceId}>
+                  {s.name} · {spaceTypeLabel[s.type]} · {s.remaining === 0 ? "ممتلئة" : `متبقٍ ${s.remaining}`}
                 </option>
               ))}
             </NativeSelect>
@@ -173,7 +256,9 @@ export function BookingForm() {
             {selectedSpace && (
               <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                 <Users className="size-3.5" />
-                السعة اليومية: {selectedSpace.capacity} {selectedSpace.capacity <= 10 ? "أشخاص" : "شخصًا"}
+                {selectedSpace.remaining === 0
+                  ? "ممتلئة في هذا التاريخ — اختر تاريخًا آخر"
+                  : `متبقٍ ${selectedSpace.remaining} من ${selectedSpace.capacity} مقعدًا في ${dateForQuery === today ? "اليوم" : formatDate(dateForQuery)}`}
               </p>
             )}
           </FieldRow>
@@ -184,7 +269,7 @@ export function BookingForm() {
               type="date"
               dir="ltr"
               className="text-end"
-              min={todayInLibya()}
+              min={today}
               value={values.bookingDate}
               onChange={update("bookingDate")}
               disabled={busy}
@@ -193,35 +278,42 @@ export function BookingForm() {
             />
           </FieldRow>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <FieldRow id="customerName" label="الاسم الكامل" error={fieldErrors.customerName}>
-              <Input
-                id="customerName"
-                autoComplete="name"
-                placeholder="مثال: سارة علي"
-                value={values.customerName}
-                onChange={update("customerName")}
-                disabled={busy}
-                aria-invalid={!!fieldErrors.customerName}
-                aria-describedby={fieldErrors.customerName ? "customerName-error" : undefined}
-              />
-            </FieldRow>
-            <FieldRow id="customerEmail" label="البريد الإلكتروني" error={fieldErrors.customerEmail}>
-              <Input
-                id="customerEmail"
-                type="email"
-                dir="ltr"
-                className="text-end"
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={values.customerEmail}
-                onChange={update("customerEmail")}
-                disabled={busy}
-                aria-invalid={!!fieldErrors.customerEmail}
-                aria-describedby={fieldErrors.customerEmail ? "customerEmail-error" : undefined}
-              />
-            </FieldRow>
-          </div>
+          <FieldRow id="startTime" label="وقت الوصول" error={fieldErrors.startTime}>
+            <NativeSelect
+              id="startTime"
+              value={values.startTime}
+              onChange={update("startTime")}
+              disabled={busy || slots.length === 0}
+              aria-invalid={!!fieldErrors.startTime}
+              aria-describedby={fieldErrors.startTime ? "startTime-error" : "startTime-hint"}
+            >
+              <option value="">{slots.length === 0 ? "انتهت ساعات العمل لهذا اليوم" : "اختر الوقت"}</option>
+              {slots.map((t) => (
+                <option key={t} value={t}>
+                  {formatSlot(t)}
+                </option>
+              ))}
+            </NativeSelect>
+            {!fieldErrors.startTime && (
+              <p id="startTime-hint" className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <Clock className="size-3.5" />
+                ساعات العمل {formatSlot(`${String(OPENING_HOUR).padStart(2, "0")}:00`)} – {formatSlot(`${CLOSING_HOUR}:00`)}. مقعدك محجوز لليوم كاملًا.
+              </p>
+            )}
+          </FieldRow>
+
+          <FieldRow id="customerName" label="الاسم الكامل" error={fieldErrors.customerName}>
+            <Input
+              id="customerName"
+              autoComplete="name"
+              placeholder="مثال: سارة علي"
+              value={values.customerName}
+              onChange={update("customerName")}
+              disabled={busy}
+              aria-invalid={!!fieldErrors.customerName}
+              aria-describedby={fieldErrors.customerName ? "customerName-error" : undefined}
+            />
+          </FieldRow>
 
           <FieldRow id="customerPhone" label="رقم الهاتف (اختياري)" error={fieldErrors.customerPhone}>
             <Input

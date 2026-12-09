@@ -12,8 +12,10 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "فضاء 360 | وثيقة متطلبات المنتج",
-  description: "وثيقة متطلبات المنتج (PRD) لمنصة فضاء 360 التعليمية والثقافية التفاعلية",
+  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
+  title: "فضاء 360 | احجز مساحتك للعمل والتعلّم في بنغازي",
+  description: "احجز مكتبًا أو مقعدًا مشتركًا أو غرفة اجتماعات في فضاء 360 — تنمية 360، بنغازي. تأكيد فوري ورمز QR لتسجيل الحضور.",
+  openGraph: { locale: "ar_LY", type: "website", siteName: "فضاء 360" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

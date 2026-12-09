@@ -1,0 +1,2 @@
+ALTER TABLE "bookings" ADD COLUMN "qr_token" text DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') NOT NULL;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_qr_token_unique" UNIQUE("qr_token");

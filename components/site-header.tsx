@@ -1,70 +1,44 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, Menu, UserRound, X } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
+import type { Viewer } from "@/lib/api-client";
 import { BrandIcon } from "@/components/brand-mark";
-import { meta } from "@/data/prd";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { MainNav } from "@/components/main-nav";
+import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 
-export function SiteHeader() {
-  const [open, setOpen] = useState(false);
+/** رأس الموقع للزوار والمشتركين — الروابط تتغيّر حسب الجلسة والدور */
+export function SiteHeader({ viewer, width = "max-w-6xl" }: { viewer: Viewer | null; width?: string }) {
   return (
-    <>
-      <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
-        <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-label="فتح قائمة الأقسام"
-            onClick={() => setOpen(true)}
-          >
-            <Menu className="size-5" />
-          </Button>
-          <a href="#overview" className="flex items-center gap-2 font-bold">
-            <BrandIcon />
-            <span>{meta.productName}</span>
-          </a>
-          <Badge variant="secondary" className="hidden sm:inline-flex">
-            وثيقة متطلبات المنتج · الإصدار {meta.version}
-          </Badge>
-          <div className="ms-auto flex items-center gap-2">
-            <Badge variant="warning" className="hidden md:inline-flex">{meta.status}</Badge>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/about" aria-label="عنّي — سيرتي الذاتية">
-                <UserRound />
-                <span className="hidden sm:inline">عنّي</span>
-              </Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/book">
-                <CalendarPlus />
-                احجز مساحة
-              </Link>
-            </Button>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="قائمة الأقسام">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <aside className="bg-background absolute inset-y-0 start-0 w-72 border-e p-4 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="font-bold">{meta.productName}</span>
-              <Button variant="ghost" size="icon" aria-label="إغلاق القائمة" onClick={() => setOpen(false)}>
-                <X className="size-5" />
+    <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
+      <div className={`mx-auto flex h-16 ${width} items-center gap-2 px-4`}>
+        <Link href="/" className="me-2 flex shrink-0 items-center gap-2 font-bold">
+          <BrandIcon />
+          <span className="hidden sm:inline">فضاء 360</span>
+        </Link>
+        <MainNav viewer={viewer} />
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          {viewer ? (
+            <SignOutButton />
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/login">
+                  <LogIn />
+                  <span className="hidden sm:inline">دخول</span>
+                </Link>
               </Button>
-            </div>
-            <SidebarNav onNavigate={() => setOpen(false)} />
-          </aside>
+              <Button asChild size="sm">
+                <Link href="/register">
+                  <UserPlus />
+                  <span className="hidden sm:inline">حساب جديد</span>
+                </Link>
+              </Button>
+            </>
+          )}
+          <ThemeToggle />
         </div>
-      )}
-    </>
+      </div>
+    </header>
   );
 }
