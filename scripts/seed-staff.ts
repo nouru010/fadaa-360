@@ -3,15 +3,16 @@
  *
  *   npm run staff:seed
  *
- * - إن لم يوجد الحساب: يُنشأ بالاسم والبريد وكلمة المرور ويُمنح الدور.
- * - إن وُجد (بالبريد أو اسم المستخدم): تُستبدل كلمة مروره وتُلغى كل جلساته ويُثبَّت الدور —
+ * - إن لم يوجد الحساب: يُنشأ مباشرة في القاعدة (الاسم والبريد محجوزان في التسجيل العام).
+ * - إن وُجد وكان حساب موظف: تُستبدل كلمة مروره وتُلغى كل جلساته وأي طريقة دخول أخرى —
  *   لذا كل تشغيل يُصدر كلمة مرور جديدة ويُبطل القديمة.
+ * - إن وُجد وهو حساب مشترك عادي: يتوقف السكربت ولا يرقّيه أبدًا (منع تبنّي حساب سجّله غريب).
  * - كلمات المرور عشوائية تُطبع مرة واحدة في الطرفية فقط (لا تُحفظ في أي ملف)،
  *   أو تُحدَّد عبر SEED_ADMIN_PASSWORD و SEED_RECEPTION_PASSWORD.
  */
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 
 type Role = "admin" | "reception";
 const STAFF: { username: string; email: string; name: string; role: Role; envPassword?: string }[] = [
@@ -42,31 +43,64 @@ async function main() {
 
   const results: { role: Role; username: string; email: string; password: string; action: string }[] = [];
 
+  // فحص كل الحسابات أولًا: لا يُعدَّل أي حساب إن كان أحدها سيُرفض (حتى لا تضيع كلمة مرور لم تُطبع)
+  for (const s of STAFF) {
+    const found = await db
+      .select({ email: user.email, role: user.role })
+      .from(user)
+      .where(or(eq(user.email, s.email), eq(user.username, s.username)));
+    if (found.length > 1) throw new Error(`البريد ${s.email} واسم المستخدم ${s.username} لحسابين مختلفين — راجعهما يدويًا`);
+    if (found[0]?.role === "member") {
+      throw new Error(
+        `يوجد حساب مشترك عادي يحمل ${found[0].email === s.email ? `البريد ${s.email}` : `اسم المستخدم ${s.username}`} — ` +
+          "لن يُرقّى تلقائيًا. احذفه أو غيّر اسمه يدويًا ثم أعد التشغيل."
+      );
+    }
+  }
+
   for (const s of STAFF) {
     const password = s.envPassword || randomPassword();
     if (password.length < 8) throw new Error(`كلمة مرور ${s.role} أقل من 8 أحرف`);
 
     const matches = await db
-      .select({ id: user.id, email: user.email, username: user.username })
+      .select({ id: user.id, email: user.email, username: user.username, role: user.role })
       .from(user)
       .where(or(eq(user.email, s.email), eq(user.username, s.username)));
     if (matches.length > 1) {
       throw new Error(`البريد ${s.email} واسم المستخدم ${s.username} لحسابين مختلفين — راجعهما يدويًا`);
     }
     const existing = matches[0];
+    const hash = await ctx.password.hash(password);
 
     if (!existing) {
-      const res = await auth.api.signUpEmail({
-        body: { email: s.email, password, name: s.name, username: s.username, displayUsername: s.username },
+      // إنشاء مباشر (لا عبر التسجيل العام الذي يرفض الأسماء المحجوزة)
+      const id = crypto.randomUUID();
+      await db.transaction(async (tx) => {
+        await tx.insert(user).values({
+          id,
+          name: s.name,
+          email: s.email,
+          emailVerified: true,
+          username: s.username,
+          displayUsername: s.username,
+          role: s.role,
+        });
+        await tx.insert(account).values({ id: crypto.randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });
       });
-      await db.update(user).set({ role: s.role, emailVerified: true }).where(eq(user.id, res.user.id));
       results.push({ role: s.role, username: s.username, email: s.email, password, action: "أُنشئ" });
       continue;
     }
 
-    // حساب موجود: كلمة مرور جديدة + طرد كل الجلسات + تثبيت الاسم والبريد والدور، في معاملة واحدة
-    const hash = await ctx.password.hash(password);
+    if (existing.role === "member") {
+      throw new Error(
+        `يوجد حساب مشترك عادي يحمل ${existing.email === s.email ? `البريد ${s.email}` : `اسم المستخدم ${s.username}`} — ` +
+          "لن يُرقّى تلقائيًا. احذفه أو غيّر اسمه يدويًا ثم أعد التشغيل."
+      );
+    }
+
+    // حساب موظف موجود: كلمة مرور جديدة + طرد كل الجلسات وأي طريقة دخول غير كلمة المرور، في معاملة واحدة
     await db.transaction(async (tx) => {
+      await tx.delete(account).where(and(eq(account.userId, existing.id), ne(account.providerId, "credential")));
       const updated = await tx
         .update(account)
         .set({ password: hash, updatedAt: new Date() })

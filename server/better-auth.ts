@@ -8,6 +8,14 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { username } from "better-auth/plugins";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+
+/**
+ * أسماء وبريد حسابات الموظفين محجوزة: لا يستطيع أي زائر التسجيل بها أو تغيير اسمه إليها،
+ * فلا يسبق أحدٌ npm run staff:seed إلى حساب يحمل اسم admin. السكربت يكتب في القاعدة مباشرة.
+ */
+export const RESERVED_USERNAMES = new Set(["admin", "administrator", "reception", "staff", "root", "support"]);
+export const RESERVED_EMAIL_DOMAIN = "@fadaa360.local";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -45,9 +53,25 @@ export const auth = betterAuth({
       minUsernameLength: 3,
       maxUsernameLength: 30,
       // حروف لاتينية وأرقام و . _ - فقط (يُحوَّل إلى أحرف صغيرة تلقائيًا)
+      // يُطبَّق عند الدخول أيضًا، لذا الأسماء المحجوزة تُرفض في hooks.before (التسجيل والتعديل فقط)
       usernameValidator: (name) => /^[a-zA-Z0-9._-]+$/.test(name),
     }),
   ],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email" && ctx.path !== "/update-user") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
+      if (email.endsWith(RESERVED_EMAIL_DOMAIN)) {
+        throw new APIError("BAD_REQUEST", { message: "Invalid email", code: "INVALID_EMAIL" });
+      }
+      for (const field of ["username", "displayUsername"] as const) {
+        const value = ctx.body?.[field];
+        if (typeof value === "string" && RESERVED_USERNAMES.has(value.trim().toLowerCase())) {
+          throw new APIError("BAD_REQUEST", { message: "Username is invalid", code: "INVALID_USERNAME" });
+        }
+      }
+    }),
+  },
   rateLimit: { enabled: true, window: 60, max: 30 },
   advanced: {
     // معرّفات الحسابات uuid مثل بقية الجداول (غير قابلة للتخمين)
