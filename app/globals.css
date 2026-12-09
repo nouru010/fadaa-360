@@ -3,30 +3,32 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* TANMIA 360: vivid red on pure white, almost-square corners */
-  --radius: 0.125rem;
-  --brand: oklch(0.565 0.225 27);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.18 0.01 27);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.01 27);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.01 27);
-  --primary: var(--brand);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.97 0.012 27);
-  --secondary-foreground: oklch(0.3 0.06 27);
-  --muted: oklch(0.975 0.006 27);
-  --muted-foreground: oklch(0.47 0.02 27);
-  --accent: oklch(0.96 0.025 27);
-  --accent-foreground: oklch(0.32 0.09 27);
-  /* Darker than the brand red so an error never reads as decoration */
-  --destructive: oklch(0.47 0.19 27);
-  --border: oklch(0.9 0.012 27);
-  --input: oklch(0.84 0.014 27);
-  --ring: var(--brand);
-  --success: oklch(0.55 0.14 155);
-  --warning: oklch(0.72 0.15 70);
+  /* daisyUI "retro" palette mapped onto the shadcn tokens (light mode).
+     Retro's primary is a pale salmon, too light for text, so --brand
+     (used for text, icons and the top strip) is its dark primary-content. */
+  --radius: 0.5rem; /* radius-box; radius-sm gives 0.25rem fields */
+  --brand: oklch(39% 0.141 25.723);
+  --background: oklch(91.637% 0.034 90.515);
+  --foreground: oklch(41% 0.112 45.904);
+  --card: oklch(88.272% 0.049 91.774);
+  --card-foreground: oklch(41% 0.112 45.904);
+  --popover: oklch(91.637% 0.034 90.515);
+  --popover-foreground: oklch(41% 0.112 45.904);
+  --primary: oklch(80% 0.114 19.571);
+  --primary-foreground: oklch(39% 0.141 25.723);
+  --secondary: oklch(92% 0.084 155.995);
+  --secondary-foreground: oklch(44% 0.119 151.328);
+  --muted: oklch(88.272% 0.049 91.774);
+  --muted-foreground: oklch(49% 0.09 45.904);
+  --accent: oklch(84.133% 0.065 90.856);
+  --accent-foreground: oklch(41% 0.112 45.904);
+  /* Retro's error (70%) is too light for error text, so use error-content */
+  --destructive: oklch(40% 0.123 38.172);
+  --border: oklch(84.133% 0.065 90.856);
+  --input: oklch(78% 0.075 90.856);
+  --ring: oklch(68% 0.162 75.834);
+  --success: oklch(51% 0.096 186.391);
+  --warning: oklch(64% 0.222 41.116);
 }
 
 .dark {

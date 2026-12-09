@@ -87,7 +87,7 @@ function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaul
           </div>
         </div>
         {usable && (
-          <span className="text-primary flex items-center gap-1 text-sm font-medium">
+          <span className="text-brand flex items-center gap-1 text-sm font-medium">
             <QrCode className="size-4" />
             رمز QR
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />

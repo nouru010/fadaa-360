@@ -239,7 +239,7 @@ export function AttendanceReport() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <BadgeCheck className="text-primary size-4" />
+              <BadgeCheck className="text-brand size-4" />
               حضور المشتركين الشهريين ({data.subscriberVisits.length})
             </CardTitle>
           </CardHeader>

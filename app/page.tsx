@@ -77,7 +77,7 @@ export default async function Home() {
                 تنمية 360 · بنغازي
               </Badge>
               <h1 className="text-4xl leading-tight font-bold text-balance md:text-5xl">
-                مساحتك للعمل والتعلّم في <span className="text-primary">فضاء 360</span>
+                مساحتك للعمل والتعلّم في <span className="text-brand">فضاء 360</span>
               </h1>
               <p className="text-muted-foreground max-w-xl text-lg leading-relaxed">
                 احجز مكتبًا أو مقعدًا أو غرفة اجتماعات في دقيقة، واحصل على رمز QR تبرزه عند الاستقبال لتسجيل حضورك في ثوانٍ.
@@ -155,7 +155,7 @@ export default async function Home() {
                   <Card key={s.id} className="flex flex-col">
                     <CardHeader>
                       <div className="flex items-start justify-between gap-3">
-                        <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-lg">
+                        <span className="bg-primary/10 text-brand grid size-11 place-items-center rounded-lg">
                           <Icon className="size-5" />
                         </span>
                         {full ? (
@@ -240,7 +240,7 @@ export default async function Home() {
                     <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-full font-bold">
                       {i + 1}
                     </span>
-                    <Icon className="text-primary size-5" />
+                    <Icon className="text-brand size-5" />
                   </div>
                   <h3 className="mb-2 text-lg font-semibold">{title}</h3>
                   <p className="text-muted-foreground text-sm leading-relaxed">{text}</p>
@@ -266,7 +266,7 @@ export default async function Home() {
             { icon: Clock, title: "ألغِ بسهولة", text: "غيّرت خطتك؟ ألغِ حجزك القادم من «حجوزاتي» ليستفيد غيرك من المقعد." },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex gap-4">
-              <Icon className="text-primary mt-1 size-6 shrink-0" />
+              <Icon className="text-brand mt-1 size-6 shrink-0" />
               <div>
                 <h3 className="font-semibold">{title}</h3>
                 <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{text}</p>

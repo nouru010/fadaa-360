@@ -102,7 +102,7 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-xl">
-          <QrCode className="text-primary size-5" />
+          <QrCode className="text-brand size-5" />
           الاشتراك في «{plan.name}»
         </CardTitle>
         <CardDescription>
