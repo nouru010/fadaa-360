@@ -31,29 +31,31 @@
   --warning: oklch(64% 0.222 41.116);
 }
 
+/* A dark take on "retro" (which ships light only): warm brown surfaces from
+   retro's base hues, cream text, and retro's own primary, secondary, accent
+   and error colors, which are light enough to read on the dark ground. */
 .dark {
-  --brand: oklch(0.64 0.21 27);
-  --background: oklch(0.16 0.01 27);
-  --foreground: oklch(0.96 0.005 27);
-  --card: oklch(0.2 0.012 27);
-  --card-foreground: oklch(0.96 0.005 27);
-  --popover: oklch(0.2 0.012 27);
-  --popover-foreground: oklch(0.96 0.005 27);
-  --primary: var(--brand);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.25 0.015 27);
-  --secondary-foreground: oklch(0.96 0.005 27);
-  --muted: oklch(0.24 0.012 27);
-  --muted-foreground: oklch(0.7 0.02 27);
-  --accent: oklch(0.28 0.05 27);
-  --accent-foreground: oklch(0.92 0.04 27);
-  /* Lighter and pinker than the brand red, so errors stand apart */
-  --destructive: oklch(0.76 0.14 18);
-  --border: oklch(0.3 0.015 27);
-  --input: oklch(0.34 0.018 27);
-  --ring: var(--brand);
-  --success: oklch(0.72 0.14 155);
-  --warning: oklch(0.8 0.14 75);
+  --brand: oklch(80% 0.114 19.571);
+  --background: oklch(22% 0.025 60);
+  --foreground: oklch(91.637% 0.034 90.515);
+  --card: oklch(26% 0.03 60);
+  --card-foreground: oklch(91.637% 0.034 90.515);
+  --popover: oklch(26% 0.03 60);
+  --popover-foreground: oklch(91.637% 0.034 90.515);
+  --primary: oklch(80% 0.114 19.571);
+  --primary-foreground: oklch(39% 0.141 25.723);
+  --secondary: oklch(44% 0.119 151.328);
+  --secondary-foreground: oklch(92% 0.084 155.995);
+  --muted: oklch(28% 0.03 60);
+  --muted-foreground: oklch(76% 0.04 85);
+  --accent: oklch(32% 0.04 60);
+  --accent-foreground: oklch(91.637% 0.034 90.515);
+  --destructive: oklch(70% 0.191 22.216);
+  --border: oklch(34% 0.035 60);
+  --input: oklch(40% 0.04 60);
+  --ring: oklch(68% 0.162 75.834);
+  --success: oklch(70% 0.11 186.391);
+  --warning: oklch(72% 0.18 50);
 }
 
 @theme inline {
