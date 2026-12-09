@@ -24,6 +24,7 @@
   --accent-foreground: oklch(41% 0.112 45.904);
   /* Retro's error (70%) is too light for error text, so use error-content */
   --destructive: oklch(40% 0.123 38.172);
+  --destructive-foreground: oklch(1 0 0);
   --border: oklch(84.133% 0.065 90.856);
   --input: oklch(78% 0.075 90.856);
   --ring: oklch(68% 0.162 75.834);
@@ -50,7 +51,9 @@
   --muted-foreground: oklch(76% 0.04 85);
   --accent: oklch(32% 0.04 60);
   --accent-foreground: oklch(91.637% 0.034 90.515);
+  /* Retro's error is light, so the delete button text is dark red (~6:1) */
   --destructive: oklch(70% 0.191 22.216);
+  --destructive-foreground: oklch(25% 0.08 30);
   --border: oklch(34% 0.035 60);
   --input: oklch(40% 0.04 60);
   --ring: oklch(68% 0.162 75.834);
@@ -80,6 +83,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
