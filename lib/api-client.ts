@@ -30,11 +30,21 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 20_000;
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
-  } catch {
+    res = await fetch(path, {
+      // مهلة 20 ثانية: لا يبقى النموذج معلّقًا إلى الأبد إن توقّف الاتصال
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      throw new ApiError(0, { error: "TIMEOUT", message: "استغرق الخادم وقتًا طويلًا ولم يرد، حاول مرة أخرى" });
+    }
     // انقطاع الشبكة: لا رد من الخادم أصلًا
     throw new ApiError(0, { error: "NETWORK_ERROR", message: "تعذّر الاتصال بالخادم، تحقّق من اتصالك بالإنترنت" });
   }

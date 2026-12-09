@@ -28,6 +28,9 @@ export const user = pgTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     email: text("email").notNull().unique(),
+    // Migration 0007: الدخول باسم المستخدم (Better Auth username plugin) — يُخزَّن بأحرف صغيرة
+    username: text("username").unique(),
+    displayUsername: text("display_username"),
     emailVerified: boolean("email_verified").default(false).notNull(),
     image: text("image"),
     // input: false في Better Auth: لا يستطيع المستخدم اختيار دوره عند التسجيل

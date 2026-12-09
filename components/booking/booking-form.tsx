@@ -9,7 +9,7 @@ import { billingUnit, formatPrice, spaceTypeLabel } from "@/lib/pricing";
 import { availableSlots, CLOSING_HOUR, formatSlot, OPENING_HOUR } from "@/lib/hours";
 import { staffFetch } from "@/lib/staff-session";
 import { BookingQr } from "@/components/booking/booking-qr";
-import { todayInLibya } from "@/lib/dates";
+import { addDays, todayInLibya } from "@/lib/dates";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,12 +53,14 @@ export function BookingForm({
 }) {
   const queryClient = useQueryClient();
   const today = todayInLibya();
+  // بعد آخر فترة اليوم (19:30) لا أوقات متاحة اليوم: نبدأ من الغد بدل نموذج لا يمكن إرساله
+  const firstBookableDate = availableSlots(today, today).length > 0 ? today : addDays(today, 1);
   // الاسم من الحساب افتراضيًا، والبريد من الحساب دائمًا (يضبطه الخادم)
   const emptyForm: FormValues = {
     spaceId: initialSpaceId,
     customerName: viewer.name,
     customerPhone: "",
-    bookingDate: today,
+    bookingDate: firstBookableDate,
     startTime: "",
     notes: "",
   };
@@ -385,10 +387,37 @@ function FieldRow({ id, label, error, children }: { id: string; label: string; e
 }
 
 /** تنبيه أعلى النموذج حسب رمز الحالة. أخطاء 400 تظهر بجانب الحقول، لا هنا. */
-function FormStatus({ error, onRetry, busy }: { error: ApiError | null; onRetry: () => void; busy: boolean }) {
-  if (!error || (error.status === 400 && error.body.fieldErrors)) return null;
+/** الحقول التي تعرض خطأها بجانبها في النموذج؛ أي حقل آخر يُعرض في التنبيه العلوي */
+const FORM_FIELDS = new Set<string>(["planId", "spaceId", "customerName", "customerPhone", "bookingDate", "startTime", "notes"]);
 
-  if (error.status === 409) {
+function FormStatus({ error, onRetry, busy }: { error: ApiError | null; onRetry: () => void; busy: boolean }) {
+  if (!error) return null;
+
+  // 400 بأخطاء حقول: تنبيه علوي دائمًا حتى لا يبدو الزر وكأنه لم يفعل شيئًا
+  if (error.status === 400 && error.body.fieldErrors) {
+    const other = Object.entries(error.body.fieldErrors)
+      .filter(([k, m]) => !FORM_FIELDS.has(k) && m?.[0])
+      .map(([, m]) => m![0]);
+    return (
+      <Alert variant="destructive">
+        <CircleAlert />
+        <AlertTitle>لم يُسجَّل الحجز — راجع البيانات</AlertTitle>
+        <AlertDescription>
+          {other.length > 0 ? (
+            <ul className="list-inside list-disc">
+              {other.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>صحّح الحقول المعلَّمة باللون الأحمر ثم اضغط «تأكيد الحجز» مجددًا.</p>
+          )}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (error.status === 409 && error.body.error === "SPACE_FULL") {
     return (
       <Alert variant="warning">
         <CircleAlert />
@@ -415,7 +444,37 @@ function FormStatus({ error, onRetry, busy }: { error: ApiError | null; onRetry:
     );
   }
 
-  // 500 / 503 / انقطاع الشبكة / أي رد آخر: رسالة عامة وآمنة فقط
+  if (error.status === 401) {
+    return (
+      <Alert variant="destructive">
+        <CircleAlert />
+        <AlertTitle>انتهت جلستك</AlertTitle>
+        <AlertDescription>
+          <p>
+            سجّل الدخول من جديد ثم أعد الحجز.{" "}
+            <Link href="/login?next=%2Fbook" className="font-medium underline">
+              تسجيل الدخول
+            </Link>
+          </p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  // 403 / 409 أخرى / 429 / 4xx: رسالة الخادم نفسها (عربية وموجّهة للمستخدم)
+  if (error.status >= 400 && error.status < 500) {
+    return (
+      <Alert variant="destructive">
+        <CircleAlert />
+        <AlertTitle>{error.status === 429 ? "محاولات كثيرة" : "تعذّر إتمام الحجز"}</AlertTitle>
+        <AlertDescription>
+          <p>{error.status === 429 ? "انتظر دقيقة ثم حاول مجددًا." : error.body.message}</p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  // 500 / 503 / انقطاع الشبكة / انتهاء المهلة: رسالة آمنة + إعادة المحاولة + رقم المرجع
   const unavailable = error.status === 503 || error.status === 0;
   return (
     <Alert variant="destructive">
@@ -423,9 +482,11 @@ function FormStatus({ error, onRetry, busy }: { error: ApiError | null; onRetry:
       <AlertTitle>{unavailable ? "الخدمة غير متاحة مؤقتًا" : "تعذّر إتمام الحجز"}</AlertTitle>
       <AlertDescription>
         <p>
-          {unavailable
-            ? "لم نتمكن من الوصول إلى الخادم. بياناتك محفوظة في النموذج، حاول بعد لحظات."
-            : "حدث خطأ غير متوقع من جهتنا ولم يُسجَّل الحجز. حاول مرة أخرى بعد قليل."}
+          {error.status === 0
+            ? `${error.body.message}. بياناتك محفوظة في النموذج.`
+            : unavailable
+              ? "لم نتمكن من الوصول إلى الخادم. بياناتك محفوظة في النموذج، حاول بعد لحظات."
+              : "حدث خطأ غير متوقع من جهتنا ولم يُسجَّل الحجز. حاول مرة أخرى بعد قليل."}
         </p>
         <div className="mt-1 flex items-center gap-3">
           <Button type="button" size="sm" variant="outline" onClick={onRetry} disabled={busy}>

@@ -19,7 +19,12 @@ type Mode = "login" | "register";
 function messageFor(code: string | undefined, status: number | undefined, mode: Mode): string {
   switch (code) {
     case "INVALID_EMAIL_OR_PASSWORD":
-      return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+    case "INVALID_USERNAME_OR_PASSWORD":
+      return mode === "login" ? "اسم المستخدم/البريد أو كلمة المرور غير صحيحة." : "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+    case "INVALID_USERNAME":
+    case "USERNAME_TOO_SHORT":
+    case "USERNAME_TOO_LONG":
+      return "اسم المستخدم غير صالح.";
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من ذلك.";
@@ -56,7 +61,10 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
     try {
       const res =
         mode === "login"
-          ? await signIn.email({ email: email.trim(), password })
+          ? // حقل واحد: وجود @ يعني بريدًا، وإلا فهو اسم مستخدم (حسابات الموظفين)
+            email.includes("@")
+            ? await signIn.email({ email: email.trim(), password })
+            : await signIn.username({ username: email.trim(), password })
           : await signUp.email({ name: name.trim(), email: email.trim(), password });
       if (res.error) {
         setError(messageFor(res.error.code, res.error.status, mode));
@@ -102,13 +110,15 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="email">البريد الإلكتروني</Label>
+            <Label htmlFor="email">{mode === "login" ? "اسم المستخدم أو البريد الإلكتروني" : "البريد الإلكتروني"}</Label>
             <Input
               id="email"
-              type="email"
+              type={mode === "login" ? "text" : "email"}
               dir="ltr"
               className="text-end"
-              autoComplete="email"
+              autoComplete={mode === "login" ? "username" : "email"}
+              autoCapitalize="none"
+              spellCheck={false}
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
