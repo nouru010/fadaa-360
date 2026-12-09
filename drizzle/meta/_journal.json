@@ -22,6 +22,34 @@
       "when": 1796570614061,
       "tag": "0002_add_check_ins_and_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796827114422,
+      "tag": "0003_auth_users_and_qr_check_ins",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796828141409,
+      "tag": "0004_add_booking_start_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796829065488,
+      "tag": "0005_add_booking_qr_token",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796829637951,
+      "tag": "0006_add_plans_subscriptions",
+      "breakpoints": true
     }
   ]
 }

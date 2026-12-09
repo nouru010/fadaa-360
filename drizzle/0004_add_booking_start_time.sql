@@ -1,0 +1,2 @@
+ALTER TABLE "bookings" ADD COLUMN "start_time" text;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_start_time_format" CHECK ("bookings"."start_time" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');
