@@ -28,6 +28,7 @@ import { shiftDate } from "@/lib/format";
 import { parseQrToken } from "@/lib/qr";
 import { HttpError, isDbUnavailable } from "./errors";
 import { dafaConfig, isDafaEnabled } from "./dafa";
+import { MockHttpError, mockPayCard } from "./dafa-mock";
 import { checkSubscriptionPayments, confirmOtp, settlePayment, startSubscriptionPayment } from "./payments";
 
 type Env = { Variables: { requestId: string; viewer: Viewer } };
@@ -637,6 +638,22 @@ api.post("/payments/dafa/webhook", async (c) => {
   }
   const outcome = await settlePayment(parsed.data.transaction_id);
   return c.json({ ok: true, status: outcome?.status ?? "unknown" }, 200);
+});
+
+// ---------- POST /api/payments/mock/:id/pay ----------
+// صفحة البطاقات المحاكاة فقط (DAFA_MOCK=true، ممنوع على الإنتاج): تدفع ثم تحاكي إشعار البوابة.
+api.post("/payments/mock/:id/pay", async (c) => {
+  if (!dafaConfig()?.mock) throw new HttpError(404, "NOT_FOUND", "العنصر غير موجود");
+  const { otp } = await parseBody(c, confirmPaymentSchema);
+  try {
+    mockPayCard(c.req.param("id"), otp);
+  } catch (err) {
+    if (!(err instanceof MockHttpError)) throw err;
+    const b = err.body as { message?: string; data?: { code?: string } };
+    throw new HttpError(err.status === 404 ? 404 : 400, b.data?.code ?? "PAYMENT_DECLINED", b.message ?? "تعذّر الدفع");
+  }
+  await settlePayment(c.req.param("id"));
+  return c.json({ ok: true }, 200);
 });
 
 // ---------- GET /api/attendance?date=YYYY-MM-DD ----------

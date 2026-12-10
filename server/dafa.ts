@@ -5,11 +5,14 @@
  *   بادئته تحدد البيئة: dafa_test_ معاملات تجريبية لا تنقل مالًا، dafa_live_ حقيقية.
  * - DAFA_API_BASE_URL اختياري (الافتراضي https://dev.dafa.ly/api/v1 كما في التوثيق).
  * - ثلاث عمليات: initiate (بدء الدفع)، confirm (تأكيد OTP)، getPayment (الحالة — مصدر الحقيقة).
+ * - DAFA_MOCK=true: محاكي داخلي بدل البوابة (server/dafa-mock.ts) للتطوير والعرض بدون مفتاح؛
+ *   مرفوض على إنتاج Vercel.
  * - كل رد غير ناجح يصبح DafaError يحمل رمز البوابة (data.code) لتحوّله الطبقة الأعلى لرسالة عربية.
  *
  * هذا الملف للخادم فقط: لا يُستورد في مكوّنات الواجهة حتى لا يتسرّب المفتاح.
  */
 import type { PaymentProvider } from "@/lib/payments";
+import { MockHttpError, mockRequest } from "./dafa-mock";
 
 const DEFAULT_BASE_URL = "https://dev.dafa.ly/api/v1";
 // أقل من مهلة الـwebhook عند البوابة (15 ثانية) حتى نرد عليها في الوقت
@@ -17,7 +20,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 export type DafaEnvironment = "test" | "live";
 
-type DafaConfig = { apiKey: string; baseUrl: string; environment: DafaEnvironment };
+type DafaConfig = { apiKey: string; baseUrl: string; environment: DafaEnvironment; mock: boolean };
 
 /**
  * الإعداد الحالي، أو null إن لم يُضبط المفتاح أو كان بصيغة غير معروفة.
@@ -25,6 +28,13 @@ type DafaConfig = { apiKey: string; baseUrl: string; environment: DafaEnvironmen
  * وإلا لاستطاع أي شخص تفعيل اشتراك حقيقي بالـOTP التجريبي 111111 دون دفع.
  */
 export function dafaConfig(): DafaConfig | null {
+  if (process.env.DAFA_MOCK?.trim() === "true") {
+    if (process.env.VERCEL_ENV === "production") {
+      console.error("[dafa] DAFA_MOCK=true is not allowed in production; online payment is disabled");
+      return null;
+    }
+    return { apiKey: "", baseUrl: "mock", environment: "test", mock: true };
+  }
   const apiKey = process.env.DAFA_API_KEY?.trim();
   if (!apiKey) return null;
   const environment: DafaEnvironment | null = apiKey.startsWith("dafa_live_")
@@ -41,7 +51,7 @@ export function dafaConfig(): DafaConfig | null {
     return null;
   }
   const baseUrl = (process.env.DAFA_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
-  return { apiKey, baseUrl, environment };
+  return { apiKey, baseUrl, environment, mock: false };
 }
 
 export const isDafaEnabled = () => dafaConfig() !== null;
@@ -93,6 +103,15 @@ function describeError(body: unknown): { code: string | null; message: string | 
 async function request<T>(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<T> {
   const config = dafaConfig();
   if (!config) throw new DafaError(0, "NOT_CONFIGURED", "Dafa payments are not configured");
+  if (config.mock) {
+    try {
+      return mockRequest(method, path, body) as T;
+    } catch (err) {
+      if (!(err instanceof MockHttpError)) throw err;
+      const { code, message } = describeError(err.body);
+      throw new DafaError(err.status, code, message ?? `mock answered ${err.status}`, err.body);
+    }
+  }
 
   let res: Response;
   try {
