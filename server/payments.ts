@@ -56,14 +56,19 @@ function fromDafa(err: unknown, stage: "initiate" | "confirm" | "status"): never
  */
 function publicBaseUrl(): string | null {
   const raw = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
-  return raw && raw.startsWith("https://") ? raw : null;
+  if (!raw) return null;
+  // المحاكي داخل نفس الخادم فيقبل http://localhost
+  return raw.startsWith("https://") || dafaConfig()?.mock ? raw : null;
 }
 
-/** صفحة الدفع يجب أن تكون https قبل أن نوجّه العميل إليها */
+/** صفحة الدفع يجب أن تكون https قبل أن نوجّه العميل إليها (والمحاكي: صفحة داخل موقعنا) */
 function safePageUrl(url: string | null): string | null {
   if (!url) return null;
   try {
-    return new URL(url).protocol === "https:" ? url : null;
+    const u = new URL(url);
+    if (u.protocol === "https:") return url;
+    const base = process.env.BETTER_AUTH_URL?.trim();
+    return dafaConfig()?.mock && base && u.origin === new URL(base).origin ? url : null;
   } catch {
     return null;
   }

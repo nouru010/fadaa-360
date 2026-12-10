@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { MockCardForm } from "@/components/payment/mock-card-form";
+import { dafaConfig } from "@/server/dafa";
+import { mockPeek } from "@/server/dafa-mock";
+
+export const metadata: Metadata = { title: "صفحة دفع تجريبية | فضاء 360", robots: { index: false } };
+
+/** بديل صفحة البطاقات المصرفية لدى «دفع» في وضع المحاكاة فقط (DAFA_MOCK=true) */
+export default async function MockCardPage({ searchParams }: { searchParams: Promise<{ id?: string; return?: string }> }) {
+  if (!dafaConfig()?.mock) notFound();
+  const { id, return: ret } = await searchParams;
+  const tx = typeof id === "string" ? mockPeek(id) : null;
+  if (!id || !tx) notFound();
+
+  // رابط العودة يجب أن يكون داخل موقعنا (منع التحويل المفتوح)
+  let returnUrl = "/my-bookings";
+  try {
+    const base = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000");
+    if (typeof ret === "string" && new URL(ret, base).origin === base.origin) returnUrl = new URL(ret, base).pathname + new URL(ret, base).search;
+  } catch {}
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md items-center px-4 py-10">
+      <MockCardForm id={id} amount={tx.amount} paid={tx.isPaid} returnUrl={returnUrl} />
+    </main>
+  );
+}
