@@ -87,7 +87,7 @@ function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaul
           </div>
         </div>
         {usable && (
-          <span className="text-brand flex items-center gap-1 text-sm font-medium">
+          <span className="text-primary flex items-center gap-1 text-sm font-medium">
             <QrCode className="size-4" />
             رمز QR
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
@@ -108,12 +108,12 @@ function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaul
           <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-sm">
             {s.state === "active" ? (
               <>
-                <BadgeCheck className="size-4 text-[color:var(--success)]" />
+                <BadgeCheck className="size-4 text-success" />
                 أبرز هذا الرمز عند الاستقبال كل يوم حتى {formatLongDate(s.endDate!)}.
               </>
             ) : (
               <>
-                <Hourglass className="size-4 text-[color:var(--warning)]" />
+                <Hourglass className="size-4 text-warning" />
                 ادفع {formatPrice(s.price)} عند الاستقبال ليُفعَّل الرمز؛ قبل ذلك يُرفض عند المسح.
               </>
             )}

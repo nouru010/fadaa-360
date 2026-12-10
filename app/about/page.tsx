@@ -45,7 +45,7 @@ const stack = ["Next.js", "React", "TypeScript", "Tailwind CSS", "Hono", "Postgr
 const skills = ["HTML", "Java (fundamentals)", "Databases", "Problem solving", "Teamwork", "Fast learner"];
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-brand mb-4 text-sm font-semibold tracking-widest uppercase">{children}</h2>;
+  return <h2 className="text-primary mb-4 text-sm font-semibold tracking-widest uppercase">{children}</h2>;
 }
 
 export default function AboutPage() {
@@ -157,7 +157,7 @@ export default function AboutPage() {
             <CardContent className="space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="flex items-center gap-2 font-semibold">
-                  <GraduationCap className="text-brand size-5" />
+                  <GraduationCap className="text-primary size-5" />
                   Bachelor of Information Technology (in progress)
                 </p>
                 <span className="text-muted-foreground text-sm tabular-nums">2022 – Present</span>

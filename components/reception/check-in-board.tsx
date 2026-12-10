@@ -242,7 +242,7 @@ export function CheckInBoard() {
           onClick={() => setScannerOpen((o) => !o)}
           aria-expanded={scannerOpen}
         >
-          <QrCode className="text-brand size-5" />
+          <QrCode className="text-primary size-5" />
           مسح رمز QR
           <span className="text-muted-foreground text-xs font-normal">يسجّل الحضور فور قراءة رمز المشترك</span>
           <ChevronDown className={cn("ms-auto size-4 transition-transform", scannerOpen && "rotate-180")} />
@@ -459,8 +459,8 @@ function Stat({ label, value, tone }: { label: string; value?: number; tone?: "s
       <div
         className={cn(
           "text-xl font-bold tabular-nums",
-          tone === "success" && "text-[color:var(--success)]",
-          tone === "warning" && "text-[color:var(--warning)]"
+          tone === "success" && "text-success",
+          tone === "warning" && "text-warning"
         )}
       >
         {value ?? "–"}

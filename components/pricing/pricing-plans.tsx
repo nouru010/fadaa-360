@@ -50,7 +50,7 @@ export function PricingPlans({ plans, failed = false }: { plans: PublicPlan[]; f
             )}
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
-                <span className="bg-primary/10 text-brand grid size-11 place-items-center rounded-lg">
+                <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-lg">
                   <Icon className="size-5" />
                 </span>
                 <Badge variant="outline">
@@ -69,7 +69,7 @@ export function PricingPlans({ plans, failed = false }: { plans: PublicPlan[]; f
               <ul className="space-y-2 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--success)]" />
+                    <Check className="mt-0.5 size-4 shrink-0 text-success" />
                     <span>{f}</span>
                   </li>
                 ))}

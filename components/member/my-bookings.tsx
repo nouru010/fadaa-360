@@ -145,7 +145,7 @@ function BookingItem({ booking: b, today, defaultOpen = false }: { booking: MyBo
             حضرت · {formatTime(b.checkedInAt)}
           </Badge>
         ) : isUpcoming ? (
-          <span className="text-brand flex items-center gap-1 text-sm font-medium">
+          <span className="text-primary flex items-center gap-1 text-sm font-medium">
             <QrCode className="size-4" />
             رمز QR
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />

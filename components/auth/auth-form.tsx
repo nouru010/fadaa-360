@@ -85,7 +85,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="items-center text-center">
-        <span className="bg-primary/10 text-brand mb-2 grid size-12 place-items-center rounded-full">
+        <span className="bg-primary/10 text-primary mb-2 grid size-12 place-items-center rounded-full">
           <Icon className="size-6" />
         </span>
         <CardTitle className="text-xl">{mode === "login" ? "تسجيل الدخول" : "إنشاء حساب مشترك"}</CardTitle>
@@ -144,7 +144,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
           </Button>
           <p className="text-muted-foreground text-center text-sm">
             {mode === "login" ? "ليس لديك حساب؟ " : "لديك حساب؟ "}
-            <Link href={otherHref} className="text-brand font-medium underline-offset-4 hover:underline">
+            <Link href={otherHref} className="text-primary font-medium underline-offset-4 hover:underline">
               {mode === "login" ? "أنشئ حسابًا" : "سجّل الدخول"}
             </Link>
           </p>
