@@ -1,0 +1,21 @@
+# Git hooks (https://lefthook.dev). Installed by `npm install` through the "prepare" script.
+# Skip once in an emergency: LEFTHOOK=0 git commit ...
+
+pre-commit:
+  parallel: true
+  commands:
+    protect-branch:
+      run: node scripts/hooks/protect-branch.mjs commit
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: npx tsc --noEmit
+
+commit-msg:
+  commands:
+    conventional:
+      run: node scripts/hooks/commit-msg.mjs {1}
+
+pre-push:
+  commands:
+    protect-branch:
+      run: node scripts/hooks/protect-branch.mjs push
