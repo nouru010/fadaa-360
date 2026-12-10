@@ -19,3 +19,4 @@ pre-push:
   commands:
     protect-branch:
       run: node scripts/hooks/protect-branch.mjs push
+      use_stdin: true
