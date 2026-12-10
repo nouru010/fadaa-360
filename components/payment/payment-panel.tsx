@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CircleAlert, CreditCard, FlaskConical, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { ApiError } from "@/lib/api-client";
-import { PROVIDER_ORDER, providerInfo, type PaymentOutcome, type PaymentProvider, type StartedPayment } from "@/lib/payments";
+import { PROVIDER_ORDER, providerInfo, providerLogo, type PaymentOutcome, type PaymentProvider, type StartedPayment } from "@/lib/payments";
 import { formatLongDate } from "@/lib/format";
 import { formatPrice } from "@/lib/pricing";
 import { staffFetch } from "@/lib/staff-session";
@@ -165,6 +165,11 @@ export function PaymentPanel({ subscriptionId, amount, test }: { subscriptionId:
                       setFieldErrors({});
                     }}
                   />
+                  {/* خلفية بيضاء ثابتة: الشعارات ملوّنة على أبيض ولا تُقرأ في الوضع الداكن */}
+                  <span className="grid h-8 w-14 shrink-0 place-items-center rounded-md bg-white p-1 ring-1 ring-black/5">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- SVG ثابت صغير، لا حاجة لتحسين الصور */}
+                    <img src={providerLogo(key)} alt="" className="max-h-full max-w-full object-contain" loading="lazy" decoding="async" />
+                  </span>
                   {providerInfo[key].label}
                 </label>
               ))}

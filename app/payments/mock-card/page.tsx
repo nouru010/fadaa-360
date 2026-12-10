@@ -17,7 +17,9 @@ export default async function MockCardPage({ searchParams }: { searchParams: Pro
   let returnUrl = "/my-bookings";
   try {
     const base = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000");
-    if (typeof ret === "string" && new URL(ret, base).origin === base.origin) returnUrl = new URL(ret, base).pathname + new URL(ret, base).search;
+    // الرابط الكامل المتحقق منه، لا المسار وحده: مسار مثل «//evil.com» يُفهم في المتصفح كموقع خارجي
+    const target = typeof ret === "string" ? new URL(ret, base) : null;
+    if (target && target.origin === base.origin) returnUrl = target.href;
   } catch {}
 
   return (
