@@ -42,3 +42,6 @@ export type PaymentOutcome = {
   status: "paid" | "pending";
   subscription: { id: string; status: "pending" | "active" | "cancelled"; startDate: string | null; endDate: string | null };
 };
+
+/** شعار طريقة الدفع (SVG في public/payment-logos، المصدر في SOURCE.md هناك) */
+export const providerLogo = (provider: PaymentProvider) => `/payment-logos/${provider}.svg`;
