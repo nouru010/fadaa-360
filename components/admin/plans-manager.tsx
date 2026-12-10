@@ -126,7 +126,7 @@ export function PlansManager() {
                       <TableCell>
                         <div className="flex items-center gap-1.5 font-medium">
                           {p.name}
-                          {p.highlighted && <Star className="size-3.5 fill-current text-[color:var(--warning)]" aria-label="مميّزة" />}
+                          {p.highlighted && <Star className="size-3.5 fill-current text-highlight" aria-label="مميّزة" />}
                         </div>
                         {p.description && <div className="text-muted-foreground max-w-xs truncate text-xs">{p.description}</div>}
                       </TableCell>

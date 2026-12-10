@@ -2,63 +2,68 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* لوحة ألوان فضاء 360 — مصدر واحد لكل ألوان الموقع.
+   - الأساسي (primary): أزرق بترولي هادئ يناسب سماء الجبل في الخلفية؛
+     للأزرار والروابط والأيقونات والحالة النشطة.
+   - الهوية (brand): أحمر تنمية 360، للشعار والشريط العلوي واسم المكان فقط،
+     حتى لا يلتبس بلون الحذف والأخطاء.
+   - التمييز (highlight): رملي ذهبي دافئ للعناصر المميّزة (نجمة الباقة المميّزة).
+   - الحياديات: عاجي دافئ للخلفيات، وحبر أزرق داكن للنصوص.
+   كل نص على خلفيته يتجاوز 4.5:1 (WCAG AA) في الوضعين الفاتح والداكن. */
 :root {
-  /* daisyUI "retro" palette mapped onto the shadcn tokens (light mode).
-     Retro's primary is a pale salmon, too light for text, so --brand
-     (used for text, icons and the top strip) is its dark primary-content. */
-  --radius: 0.5rem; /* radius-box; radius-sm gives 0.25rem fields */
-  --brand: oklch(39% 0.141 25.723);
-  --background: oklch(91.637% 0.034 90.515);
-  --foreground: oklch(41% 0.112 45.904);
-  --card: oklch(88.272% 0.049 91.774);
-  --card-foreground: oklch(41% 0.112 45.904);
-  --popover: oklch(91.637% 0.034 90.515);
-  --popover-foreground: oklch(41% 0.112 45.904);
-  --primary: oklch(80% 0.114 19.571);
-  --primary-foreground: oklch(39% 0.141 25.723);
-  --secondary: oklch(92% 0.084 155.995);
-  --secondary-foreground: oklch(44% 0.119 151.328);
-  --muted: oklch(88.272% 0.049 91.774);
-  --muted-foreground: oklch(49% 0.09 45.904);
-  --accent: oklch(84.133% 0.065 90.856);
-  --accent-foreground: oklch(41% 0.112 45.904);
-  /* Retro's error (70%) is too light for error text, so use error-content */
-  --destructive: oklch(40% 0.123 38.172);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(84.133% 0.065 90.856);
-  --input: oklch(78% 0.075 90.856);
-  --ring: oklch(68% 0.162 75.834);
-  --success: oklch(51% 0.096 186.391);
-  --warning: oklch(64% 0.222 41.116);
+  --radius: 0.5rem;
+  --brand: oklch(50% 0.18 27);
+  --highlight: oklch(66% 0.13 70);
+  --background: oklch(98.5% 0.004 85);
+  --foreground: oklch(24% 0.025 235);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(24% 0.025 235);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(24% 0.025 235);
+  --primary: oklch(45% 0.085 205);
+  --primary-hover: oklch(40% 0.08 207);
+  --primary-foreground: oklch(98.5% 0.005 200);
+  --secondary: oklch(93.5% 0.025 200);
+  --secondary-foreground: oklch(32% 0.06 210);
+  --muted: oklch(95.5% 0.007 85);
+  --muted-foreground: oklch(47% 0.02 235);
+  --accent: oklch(95% 0.012 200);
+  --accent-foreground: oklch(24% 0.025 235);
+  --destructive: oklch(52% 0.18 27);
+  --destructive-foreground: oklch(99% 0 0);
+  --border: oklch(90% 0.008 85);
+  --input: oklch(80% 0.014 85);
+  --ring: oklch(60% 0.09 200);
+  --success: oklch(48% 0.1 160);
+  --warning: oklch(52% 0.12 60);
 }
 
-/* A dark take on "retro" (which ships light only): warm brown surfaces from
-   retro's base hues, cream text, and retro's own primary, secondary, accent
-   and error colors, which are light enough to read on the dark ground. */
+/* الوضع الداكن: ليل جبلي أزرق رمادي، بالألوان نفسها بدرجات أفتح تُقرأ على الداكن. */
 .dark {
-  --brand: oklch(80% 0.114 19.571);
-  --background: oklch(22% 0.025 60);
-  --foreground: oklch(91.637% 0.034 90.515);
-  --card: oklch(26% 0.03 60);
-  --card-foreground: oklch(91.637% 0.034 90.515);
-  --popover: oklch(26% 0.03 60);
-  --popover-foreground: oklch(91.637% 0.034 90.515);
-  --primary: oklch(80% 0.114 19.571);
-  --primary-foreground: oklch(39% 0.141 25.723);
-  --secondary: oklch(44% 0.119 151.328);
-  --secondary-foreground: oklch(92% 0.084 155.995);
-  --muted: oklch(28% 0.03 60);
-  --muted-foreground: oklch(76% 0.04 85);
-  --accent: oklch(32% 0.04 60);
-  --accent-foreground: oklch(91.637% 0.034 90.515);
-  /* Retro's error is light, so the delete button text is dark red (~6:1) */
-  --destructive: oklch(70% 0.191 22.216);
-  --destructive-foreground: oklch(25% 0.08 30);
-  --border: oklch(34% 0.035 60);
-  --input: oklch(40% 0.04 60);
-  --ring: oklch(68% 0.162 75.834);
-  --success: oklch(70% 0.11 186.391);
-  --warning: oklch(72% 0.18 50);
+  --brand: oklch(62% 0.17 27);
+  --highlight: oklch(82% 0.11 80);
+  --background: oklch(20% 0.018 235);
+  --foreground: oklch(94% 0.008 85);
+  --card: oklch(23.5% 0.02 235);
+  --card-foreground: oklch(94% 0.008 85);
+  --popover: oklch(23.5% 0.02 235);
+  --popover-foreground: oklch(94% 0.008 85);
+  --primary: oklch(75% 0.095 195);
+  --primary-hover: oklch(80% 0.09 193);
+  --primary-foreground: oklch(20% 0.03 215);
+  --secondary: oklch(32% 0.04 210);
+  --secondary-foreground: oklch(92% 0.03 195);
+  --muted: oklch(27% 0.018 235);
+  --muted-foreground: oklch(73% 0.015 235);
+  --accent: oklch(29% 0.025 225);
+  --accent-foreground: oklch(94% 0.008 85);
+  --destructive: oklch(76% 0.14 24);
+  --destructive-foreground: oklch(20% 0.05 25);
+  --border: oklch(32% 0.02 235);
+  --input: oklch(38% 0.022 235);
+  --ring: oklch(65% 0.09 195);
+  --success: oklch(80% 0.12 160);
+  --warning: oklch(84% 0.12 75);
 }
 
 @theme inline {
@@ -74,7 +79,9 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-brand: var(--brand);
+  --color-highlight: var(--highlight);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);

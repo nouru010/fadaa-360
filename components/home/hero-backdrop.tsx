@@ -89,7 +89,7 @@ export function HeroBackdrop() {
         <path fill="currentColor" opacity="0.08" d={`${ROAD} V600 H-40 Z`} />
 
         {/* Road */}
-        <path id="hero-road" d={ROAD} className="stroke-brand" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 10" opacity="0.35" />
+        <path id="hero-road" d={ROAD} className="stroke-primary" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 10" opacity="0.35" />
 
         {/* Cyclist */}
         <g className="stroke-brand" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0">

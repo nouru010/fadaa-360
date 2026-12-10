@@ -55,7 +55,7 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
     return (
       <Card className="border-warning/40">
         <CardHeader className="items-center text-center">
-          <span className="mb-2 grid size-14 place-items-center rounded-full bg-warning/15 text-[color:var(--warning)]">
+          <span className="mb-2 grid size-14 place-items-center rounded-full bg-warning/15 text-warning">
             <Hourglass className="size-8" />
           </span>
           <CardTitle className="text-xl">تم استلام طلب اشتراكك</CardTitle>
@@ -102,7 +102,7 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-xl">
-          <QrCode className="text-brand size-5" />
+          <QrCode className="text-primary size-5" />
           الاشتراك في «{plan.name}»
         </CardTitle>
         <CardDescription>
@@ -114,7 +114,7 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
           <ul className="bg-muted/40 grid gap-2 rounded-lg p-4 text-sm sm:grid-cols-2">
             {plan.features.map((f) => (
               <li key={f} className="flex items-start gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--success)]" />
+                <Check className="mt-0.5 size-4 shrink-0 text-success" />
                 {f}
               </li>
             ))}

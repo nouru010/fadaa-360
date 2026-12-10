@@ -109,7 +109,7 @@ export function AttendanceReport() {
         <SummaryCard icon={UserX} label={remainingLabel} value={data?.summary.remaining} tone="warning" />
         <SummaryCard icon={Percent} label="نسبة الحضور" value={rate === null ? undefined : `${rate}%`}>
           <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
-            <div className="h-full rounded-full bg-[color:var(--success)] transition-all" style={{ width: `${rate ?? 0}%` }} />
+            <div className="h-full rounded-full bg-success transition-all" style={{ width: `${rate ?? 0}%` }} />
           </div>
         </SummaryCard>
       </div>
@@ -239,7 +239,7 @@ export function AttendanceReport() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <BadgeCheck className="text-brand size-4" />
+              <BadgeCheck className="text-primary size-4" />
               حضور المشتركين الشهريين ({data.subscriberVisits.length})
             </CardTitle>
           </CardHeader>
@@ -311,8 +311,8 @@ function SummaryCard({
         <div
           className={cn(
             "mt-2 text-3xl font-bold tabular-nums",
-            tone === "success" && "text-[color:var(--success)]",
-            tone === "warning" && "text-[color:var(--warning)]"
+            tone === "success" && "text-success",
+            tone === "warning" && "text-warning"
           )}
         >
           {value ?? "–"}
