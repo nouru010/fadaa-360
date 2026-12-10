@@ -11,7 +11,8 @@
     "db:seed": "tsx db/seed.ts",
     "user:create": "tsx scripts/create-user.ts",
     "staff:seed": "tsx scripts/seed-staff.ts",
-    "test:last-seat": "node --env-file=.env scripts/last-seat-test.mjs"
+    "test:last-seat": "node --env-file=.env scripts/last-seat-test.mjs",
+    "prepare": "lefthook install"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.1",
@@ -42,6 +43,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "lefthook": "^2.3.2",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
