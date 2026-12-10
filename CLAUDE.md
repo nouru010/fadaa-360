@@ -24,7 +24,7 @@ npm run staff:seed     # create reception/admin accounts (they sign in with a us
 npm run test:last-seat # concurrency test: needs `npm run dev` running; args: -- <baseUrl> <requests> <capacity>
 ```
 
-Environment: copy `.env.example` to `.env` (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`). Migrations prefer `DATABASE_URL_UNPOOLED` when it is set, because Neon migrations need a direct connection.
+Environment: copy `.env.example` to `.env` (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and optionally `DAFA_API_KEY` / `DAFA_API_BASE_URL` for online payment). Migrations prefer `DATABASE_URL_UNPOOLED` when it is set, because Neon migrations need a direct connection.
 
 ## Architecture
 
@@ -35,3 +35,4 @@ Environment: copy `.env.example` to `.env` (`DATABASE_URL`, `BETTER_AUTH_SECRET`
 - **Dates use Libya time.** "Today" is always `todayInLibya()` (`lib/dates.ts`, `Africa/Tripoli`), and opening hours and time slots are in `lib/hours.ts`. Don't use the server's local date or UTC dates for booking logic.
 - **Data**: Drizzle with node-postgres. `db/index.ts` keeps a single pool, reused across dev hot reloads, with `attachDatabasePool` for Vercel. Schema: `db/schema.ts`. Migrations: `drizzle/` (generated, committed, numbered).
 - **UI**: Tailwind v4 and shadcn/ui (new-york, `components/ui`, `@/*` aliases), plus TanStack Query (`components/query-provider.tsx`) and next-themes for dark mode. For RTL, use logical spacing classes (`ms-*`, `ps-*`, `start-*`) instead of left/right.
+- **Online payment (Dafa)** is optional and only for pending subscriptions. Without `DAFA_API_KEY`, members pay at reception as before. `server/dafa.ts` is the HTTP client: it sends `X-API-Key`, takes the environment from the key prefix, and refuses a `dafa_test_` key when `VERCEL_ENV=production`. `server/payments.ts` is the only code that marks a payment paid and activates a subscription. It always re-reads `GET /payments/{id}` from Dafa and checks the amount and environment under `FOR UPDATE` locks, and it is idempotent. The webhook (`POST /api/payments/dafa/webhook`) is unsigned, so it is used only as a trigger for that check. Bank cards (`moamalat`) redirect to `payment_page_url` and come back to `/payments/return`; the other providers confirm with an OTP. Client-safe provider metadata lives in `lib/payments.ts`.

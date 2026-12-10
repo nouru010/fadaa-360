@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { todayInLibya } from "@/lib/dates";
 import { CLOSING_HOUR, OPENING_HOUR, TIME_SLOTS, nowInLibyaHHMM } from "@/lib/hours";
+import { PAYMENT_PROVIDERS, providerInfo } from "@/lib/payments";
 
 export { todayInLibya };
 
@@ -188,4 +189,60 @@ export const togglePlanSchema = z.object({ isActive: z.boolean({ error: "قيم�
 
 export const subscriptionsQuerySchema = z.object({
   status: z.enum(["pending", "active", "cancelled", "all"]).default("pending"),
+});
+
+// ---------- Migration 0008: الدفع الإلكتروني عبر «دفع» (Dafa) ----------
+
+/**
+ * بدء الدفع لاشتراك. user_identifier حسب الطريقة (lib/payments.ts):
+ * هاتف ليبي يُرسل بصيغة 9XXXXXXXX كما في توثيق البوابة، ورقم بطاقة أرقامًا فقط،
+ * ولا شيء للبطاقات المصرفية. سنة الميلاد لسداد فقط.
+ */
+export const initiatePaymentSchema = z
+  .object({
+    provider: z.enum(PAYMENT_PROVIDERS, { error: "اختر طريقة الدفع" }),
+    userIdentifier: z.string({ error: "القيمة يجب أن تكون نصًا" }).trim().max(40).optional(),
+    birthyear: z.coerce.number({ error: "سنة الميلاد غير صالحة" }).int({ error: "سنة الميلاد غير صالحة" }).optional(),
+  })
+  .transform((v, ctx) => {
+    const info = providerInfo[v.provider];
+    let userIdentifier: string | undefined;
+    if (info.identifier === "phone") {
+      const phone = v.userIdentifier ? normalizeLibyanPhone(v.userIdentifier) : null;
+      if (!phone) {
+        ctx.addIssue({ code: "custom", path: ["userIdentifier"], message: "أدخل رقم هاتف صحيحًا، مثال: 0912345678" });
+        return z.NEVER;
+      }
+      userIdentifier = phone.slice(1);
+    } else if (info.identifier === "card") {
+      const card = v.userIdentifier?.replace(/[\s-]/g, "") ?? "";
+      if (!/^\d{6,20}$/.test(card)) {
+        ctx.addIssue({ code: "custom", path: ["userIdentifier"], message: "أدخل رقم البطاقة أرقامًا فقط" });
+        return z.NEVER;
+      }
+      userIdentifier = card;
+    }
+    let birthyear: number | undefined;
+    if (info.needsBirthyear) {
+      const maxYear = Number(todayInLibya().slice(0, 4)) - 10;
+      if (!v.birthyear || v.birthyear < 1900 || v.birthyear > maxYear) {
+        ctx.addIssue({ code: "custom", path: ["birthyear"], message: "أدخل سنة الميلاد بأربعة أرقام، مثال: 1995" });
+        return z.NEVER;
+      }
+      birthyear = v.birthyear;
+    }
+    return { provider: v.provider, userIdentifier, birthyear };
+  });
+
+export const confirmPaymentSchema = z.object({
+  otp: z
+    .string(msg("رمز التحقق مطلوب", "رمز التحقق يجب أن يكون نصًا"))
+    .trim()
+    .regex(/^\d{4,8}$/, { error: "رمز التحقق أرقام فقط (4 إلى 8 أرقام)" }),
+});
+
+/** إشعار البوابة: مجرد تنبيه بوجود تحديث، لا يُعتمد عليه في الحالة (غير موقّع) */
+export const dafaWebhookSchema = z.object({
+  transaction_id: z.string().min(1).max(100),
+  is_confirmed: z.boolean().optional(),
 });

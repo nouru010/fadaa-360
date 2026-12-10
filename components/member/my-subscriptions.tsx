@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, ChevronDown, Hourglass, QrCode, Tags } from "lucide-react";
-import type { MySubscription, SubscriptionState } from "@/lib/api-client";
+import type { MySubscription, OnlinePayment, SubscriptionState } from "@/lib/api-client";
 import { formatLongDate } from "@/lib/format";
 import { formatPrice } from "@/lib/pricing";
 import { staffFetch } from "@/lib/staff-session";
 import { cn } from "@/lib/utils";
 import { BookingQr } from "@/components/booking/booking-qr";
+import { PaymentPanel } from "@/components/payment/payment-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +25,7 @@ const stateBadge: Record<SubscriptionState, { label: string; variant: "success" 
 export function MySubscriptions() {
   const query = useQuery({
     queryKey: ["my-subscriptions"],
-    queryFn: () => staffFetch<{ today: string; subscriptions: MySubscription[] }>("/api/me/subscriptions"),
+    queryFn: () => staffFetch<{ today: string; onlinePayment: OnlinePayment; subscriptions: MySubscription[] }>("/api/me/subscriptions"),
     refetchOnWindowFocus: true,
   });
 
@@ -51,14 +52,27 @@ export function MySubscriptions() {
       <h2 className="text-muted-foreground text-sm font-semibold">اشتراكاتي ({subs.length})</h2>
       <ul className="space-y-3">
         {subs.map((s, i) => (
-          <SubscriptionItem key={s.id} sub={s} defaultOpen={i === 0 && (s.state === "active" || s.state === "pending")} />
+          <SubscriptionItem
+            key={s.id}
+            sub={s}
+            onlinePayment={query.data.onlinePayment}
+            defaultOpen={i === 0 && (s.state === "active" || s.state === "pending")}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaultOpen: boolean }) {
+function SubscriptionItem({
+  sub: s,
+  onlinePayment,
+  defaultOpen,
+}: {
+  sub: MySubscription;
+  onlinePayment: OnlinePayment;
+  defaultOpen: boolean;
+}) {
   const [open, setOpen] = useState(defaultOpen);
   const usable = s.state === "active" || s.state === "pending";
   const badge = stateBadge[s.state];
@@ -83,7 +97,7 @@ function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaul
           <div className="text-muted-foreground mt-1 text-sm">
             {s.startDate && s.endDate
               ? `من ${formatLongDate(s.startDate)} إلى ${formatLongDate(s.endDate)}`
-              : `${formatPrice(s.price)} · يُدفع عند الاستقبال`}
+              : `${formatPrice(s.price)} · ${onlinePayment ? "ادفع إلكترونيًا أو عند الاستقبال" : "يُدفع عند الاستقبال"}`}
           </div>
         </div>
         {usable && (
@@ -114,10 +128,13 @@ function SubscriptionItem({ sub: s, defaultOpen }: { sub: MySubscription; defaul
             ) : (
               <>
                 <Hourglass className="size-4 text-warning" />
-                ادفع {formatPrice(s.price)} عند الاستقبال ليُفعَّل الرمز؛ قبل ذلك يُرفض عند المسح.
+                {onlinePayment
+                  ? "ادفع إلكترونيًا أدناه ليُفعَّل الرمز فورًا، أو عند الاستقبال؛ قبل ذلك يُرفض عند المسح."
+                  : `ادفع ${formatPrice(s.price)} عند الاستقبال ليُفعَّل الرمز؛ قبل ذلك يُرفض عند المسح.`}
               </>
             )}
           </p>
+          {s.state === "pending" && onlinePayment && <PaymentPanel subscriptionId={s.id} amount={s.price} test={onlinePayment.test} />}
         </div>
       )}
     </li>

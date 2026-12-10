@@ -13,6 +13,9 @@ import {
   createSubscriptionSchema,
   subscriptionsQuerySchema,
   togglePlanSchema,
+  initiatePaymentSchema,
+  confirmPaymentSchema,
+  dafaWebhookSchema,
   todayInLibya,
   updateSpaceSchema,
   updateUserRoleSchema,
@@ -24,6 +27,8 @@ import { listActivePlans } from "./plans";
 import { shiftDate } from "@/lib/format";
 import { parseQrToken } from "@/lib/qr";
 import { HttpError, isDbUnavailable } from "./errors";
+import { dafaConfig, isDafaEnabled } from "./dafa";
+import { checkSubscriptionPayments, confirmOtp, settlePayment, startSubscriptionPayment } from "./payments";
 
 type Env = { Variables: { requestId: string; viewer: Viewer } };
 
@@ -451,7 +456,7 @@ api.post("/subscriptions", requireRole(), async (c) => {
         409,
         "SUBSCRIPTION_EXISTS",
         open.status === "pending"
-          ? "لديك طلب اشتراك بانتظار التفعيل، أكمل الدفع عند الاستقبال"
+          ? "لديك طلب اشتراك بانتظار الدفع؛ أكمله من «حجوزاتي» أو عند الاستقبال"
           : `لديك اشتراك مفعّل حتى ${open.endDate}`,
         { subscriptionId: open.id }
       );
@@ -489,7 +494,12 @@ api.get("/me/subscriptions", requireRole(), async (c) => {
     .orderBy(desc(subscriptions.createdAt))
     .limit(50);
   return c.json(
-    { today, subscriptions: rows.map((r) => ({ ...r, code: bookingCode(r.id), state: subscriptionState(r, today) })) },
+    {
+      today,
+      // الدفع الإلكتروني متاح؟ (مفتاح Dafa مضبوط) وهل هو تجريبي (لا ينقل مالًا)
+      onlinePayment: isDafaEnabled() ? { test: dafaConfig()?.environment === "test" } : null,
+      subscriptions: rows.map((r) => ({ ...r, code: bookingCode(r.id), state: subscriptionState(r, today) })),
+    },
     200
   );
 });
@@ -578,6 +588,55 @@ api.post("/subscriptions/:id/cancel", requireRole("reception", "admin"), async (
     throw new HttpError(409, "ALREADY_CANCELLED", "الاشتراك ملغى مسبقًا");
   }
   return c.json({ subscription: row }, 200);
+});
+
+// =================== الدفع الإلكتروني (Dafa) ===================
+// المنطق كله في server/payments.ts؛ هنا التحقق من المدخلات والصلاحيات فقط.
+
+// ---------- POST /api/subscriptions/:id/payments ----------
+// صاحب الاشتراك يبدأ الدفع: { provider, userIdentifier?, birthyear? }
+// الرد: needsOtp ⇒ اطلب الرمز من العميل؛ paymentPageUrl ⇒ وجّهه إلى صفحة البطاقات.
+api.post("/subscriptions/:id/payments", requireRole(), async (c) => {
+  const id = uuidParam(c, "id");
+  const input = await parseBody(c, initiatePaymentSchema);
+  const payment = await startSubscriptionPayment(c.get("viewer"), id, input);
+  return c.json({ payment }, 201);
+});
+
+// ---------- POST /api/payments/:id/confirm ----------
+// تأكيد OTP: { otp }. النجاح يعني أن البوابة أكدت الاستلام وفُعّل الاشتراك.
+api.post("/payments/:id/confirm", requireRole(), async (c) => {
+  const id = uuidParam(c, "id");
+  const { otp } = await parseBody(c, confirmPaymentSchema);
+  const outcome = await confirmOtp(c.get("viewer"), id, otp);
+  return c.json({ payment: outcome }, 200);
+});
+
+// ---------- POST /api/subscriptions/:id/payments/check ----------
+// بعد صفحة البطاقات أو إن تأخر الإشعار: يسأل البوابة عن محاولات الدفع المعلّقة
+api.post("/subscriptions/:id/payments/check", requireRole(), async (c) => {
+  const id = uuidParam(c, "id");
+  const outcome = await checkSubscriptionPayments(c.get("viewer"), id);
+  return c.json({ payment: outcome }, 200);
+});
+
+// ---------- POST /api/payments/dafa/webhook ----------
+// إشعار البوابة (callback_url). غير موقّع، فلا نثق بجسمه: نأخذ transaction_id فقط
+// ونسأل البوابة عن الحالة. نرد 200 لكل ما عالجناه أو لا يخصنا، و503 إن تعذّر
+// سؤال البوابة أو قاعدة البيانات حتى تعيد الإرسال (بعد ~30 ثانية ثم ~دقيقتين).
+api.post("/payments/dafa/webhook", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = dafaWebhookSchema.safeParse(body);
+  if (!parsed.success) return c.json({ ok: false, error: "INVALID_WEBHOOK" }, 400);
+
+  const sent = c.req.header("X-Dafa-Environment");
+  const ours = dafaConfig()?.environment;
+  if (sent && ours && sent !== ours) {
+    console.warn(`[dafa] webhook from ${sent} environment ignored (this server uses ${ours})`);
+    return c.json({ ok: true, ignored: true }, 200);
+  }
+  const outcome = await settlePayment(parsed.data.transaction_id);
+  return c.json({ ok: true, status: outcome?.status ?? "unknown" }, 200);
 });
 
 // ---------- GET /api/attendance?date=YYYY-MM-DD ----------

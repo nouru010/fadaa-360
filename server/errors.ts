@@ -20,7 +20,7 @@ export function isDbUnavailable(err: unknown): boolean {
 
 export class HttpError extends Error {
   constructor(
-    public status: 400 | 401 | 403 | 404 | 409,
+    public status: 400 | 401 | 403 | 404 | 409 | 503,
     public code: string,
     message: string,
     public extra: Record<string, unknown> = {}

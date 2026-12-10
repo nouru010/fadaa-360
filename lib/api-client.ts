@@ -22,6 +22,8 @@ export type ApiErrorBody = {
   subscriptionId?: string;
   planName?: string;
   endDate?: string | null;
+  // الدفع الإلكتروني: رمز الرفض من البوابة (مثل PAYER_INSUFFICIENT_FUNDS)
+  providerCode?: string | null;
 };
 
 export class ApiError extends Error {
@@ -104,6 +106,9 @@ export type MySubscription = {
   qrToken: string;
   createdAt: string;
 };
+/** GET /api/me/subscriptions: null ⇒ الدفع عند الاستقبال فقط */
+export type OnlinePayment = { test: boolean } | null;
+
 export type StaffSubscription = {
   id: string;
   code: string;
