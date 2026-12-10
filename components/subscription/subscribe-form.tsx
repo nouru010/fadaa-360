@@ -4,10 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleAlert, Clock, Hourglass, Loader2, QrCode, RotateCcw, ServerCrash } from "lucide-react";
-import { ApiError, type MySubscription, type PublicPlan, type Viewer } from "@/lib/api-client";
+import { ApiError, type MySubscription, type OnlinePayment, type PublicPlan, type Viewer } from "@/lib/api-client";
 import { billingUnit, formatPrice } from "@/lib/pricing";
 import { staffFetch } from "@/lib/staff-session";
 import { BookingQr } from "@/components/booking/booking-qr";
+import { PaymentPanel } from "@/components/payment/payment-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,9 +20,9 @@ type Field = keyof Values;
 
 /**
  * طلب اشتراك شهري: يُحفظ في قاعدة البيانات «بانتظار التفعيل» مع رمز QR خاص بالمشترك.
- * الرمز يُرفض في الاستقبال حتى يفعّله الموظف بعد استلام الدفع (لا بوابات دفع مدفوعة).
+ * الرمز يُرفض في الاستقبال حتى يُدفع: إلكترونيًا عبر «دفع» (يُفعَّل تلقائيًا) أو عند الاستقبال.
  */
-export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPlan }) {
+export function SubscribeForm({ viewer, plan, onlinePayment }: { viewer: Viewer; plan: PublicPlan; onlinePayment: OnlinePayment }) {
   const queryClient = useQueryClient();
   const [values, setValues] = useState<Values>({ customerName: viewer.name, customerPhone: "" });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
@@ -60,10 +61,13 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
           </span>
           <CardTitle className="text-xl">تم استلام طلب اشتراكك</CardTitle>
           <CardDescription>
-            ادفع قيمة الاشتراك ({formatPrice(s.price)}) عند الاستقبال ليُفعَّل رمزك. قبل التفعيل يُرفض الرمز عند المسح.
+            {onlinePayment
+              ? `ادفع قيمة الاشتراك (${formatPrice(s.price)}) إلكترونيًا الآن ليُفعَّل رمزك فورًا، أو عند الاستقبال. قبل التفعيل يُرفض الرمز عند المسح.`
+              : `ادفع قيمة الاشتراك (${formatPrice(s.price)}) عند الاستقبال ليُفعَّل رمزك. قبل التفعيل يُرفض الرمز عند المسح.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          {onlinePayment && <PaymentPanel subscriptionId={s.id} amount={s.price} test={onlinePayment.test} />}
           <BookingQr
             kind="subscription"
             qrToken={s.qrToken}
@@ -76,7 +80,10 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
             <Clock />
             <AlertTitle>الحالة: بانتظار التفعيل</AlertTitle>
             <AlertDescription>
-              <p>بعد الدفع يفعّل الموظف اشتراكك لمدة 30 يومًا تبدأ من يوم التفعيل، ويصبح نفس الرمز صالحًا للدخول يوميًا.</p>
+              <p>
+                {onlinePayment ? "بعد الدفع الإلكتروني يُفعَّل اشتراكك تلقائيًا، أو يفعّله الموظف عند الدفع نقدًا،" : "بعد الدفع يفعّل الموظف اشتراكك"}{" "}
+                لمدة 30 يومًا تبدأ من يوم التفعيل، ويصبح نفس الرمز صالحًا للدخول يوميًا.
+              </p>
             </AlertDescription>
           </Alert>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -106,7 +113,8 @@ export function SubscribeForm({ viewer, plan }: { viewer: Viewer; plan: PublicPl
           الاشتراك في «{plan.name}»
         </CardTitle>
         <CardDescription>
-          {formatPrice(plan.price)} {billingUnit[plan.billing]} · الدفع عند الاستقبال، ويصدر لك رمز QR شخصي فور الطلب.
+          {formatPrice(plan.price)} {billingUnit[plan.billing]} · {onlinePayment ? "ادفع إلكترونيًا أو عند الاستقبال" : "الدفع عند الاستقبال"}، ويصدر لك
+          رمز QR شخصي فور الطلب.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">

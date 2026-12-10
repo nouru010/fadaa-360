@@ -11,6 +11,7 @@
  * defaultRandom() تستخدم gen_random_uuid() المدمجة في PostgreSQL 13+ دون إضافات.
  */
 import { sql } from "drizzle-orm";
+import { PAYMENT_PROVIDERS } from "../lib/payments";
 import { boolean, check, date, index, integer, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /**
@@ -246,6 +247,42 @@ export const subscriptions = pgTable(
 );
 
 /**
+ * Migration 0008 — الدفع الإلكتروني عبر بوابة «دفع» (Dafa).
+ * كل محاولة دفع لاشتراك صف هنا، و dafa_id معرّف المعاملة عند البوابة (فريد).
+ * status: pending حتى يؤكد GET /payments/{id} عند البوابة استلام المبلغ ← paid.
+ * لا نعتمد على رد الـwebhook أو رابط العودة؛ كلاهما يطلب التحقق من البوابة فقط.
+ * is_test: معاملة بمفتاح dafa_test_ (لا تنقل مالًا) — تظهر للموظفين حتى لا تُحسب دخلًا.
+ */
+export const PAYMENT_STATUS = ["pending", "paid"] as const;
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subscriptionId: uuid("subscription_id")
+      .notNull()
+      .references(() => subscriptions.id, { onDelete: "restrict" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    dafaId: text("dafa_id").notNull(),
+    provider: text("provider", { enum: PAYMENT_PROVIDERS }).notNull(),
+    // المبلغ المطلوب منّا (سعر الاشتراك)؛ يُقارن بمبلغ البوابة قبل التفعيل
+    amount: numeric("amount", { precision: 10, scale: 3, mode: "number" }).notNull(),
+    status: text("status", { enum: PAYMENT_STATUS }).notNull().default("pending"),
+    isTest: boolean("is_test").notNull(),
+    paymentPageUrl: text("payment_page_url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("payments_dafa_id_unique").on(t.dafaId),
+    index("payments_subscription_idx").on(t.subscriptionId),
+    check("payments_status_valid", sql`${t.status} in ('pending', 'paid')`),
+    check("payments_amount_positive", sql`${t.amount} > 0`),
+    check("payments_paid_has_time", sql`${t.status} <> 'paid' or ${t.paidAt} is not null`),
+  ]
+);
+
+/**
  * Migration 0002 — تسجيل الحضور (FR-22)
  * booking_id فريد (UNIQUE): قاعدة البيانات نفسها ترفض الحضور الثاني لنفس الحجز،
  * حتى لو ضغط موظفان في نفس اللحظة أو تجاوز أحدهم الواجهة.
@@ -284,3 +321,4 @@ export type CheckIn = typeof checkIns.$inferSelect;
 export type User = typeof user.$inferSelect;
 export type Plan = typeof plans.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
+export type Payment = typeof payments.$inferSelect;

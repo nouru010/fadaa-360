@@ -57,6 +57,13 @@
       "when": 1796831518209,
       "tag": "0007_add_user_username",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796912703073,
+      "tag": "0008_add_payments",
+      "breakpoints": true
     }
   ]
 }

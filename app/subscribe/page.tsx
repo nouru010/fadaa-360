@@ -5,6 +5,7 @@ import { MemberHeader } from "@/components/member/member-header";
 import { SubscribeForm } from "@/components/subscription/subscribe-form";
 import { requireViewer } from "@/lib/server-session";
 import { getActivePlan } from "@/server/plans";
+import { dafaConfig } from "@/server/dafa";
 
 export const metadata: Metadata = { title: "اشترك | فضاء 360", robots: { index: false } };
 
@@ -19,12 +20,14 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   // باقة معطّلة أو غير موجودة ⇒ صفحة الأسعار؛ الباقة اليومية ⇒ نموذج الحجز
   if (!plan) redirect("/pricing");
   if (plan.billing !== "monthly") redirect(`/book?plan=${plan.id}`);
+  const dafa = dafaConfig();
+  const onlinePayment = dafa ? { test: dafa.environment === "test" } : null;
 
   return (
     <div className="min-h-dvh">
       <MemberHeader viewer={viewer} />
       <main className="mx-auto max-w-2xl px-4 py-10">
-        <SubscribeForm viewer={viewer} plan={plan} />
+        <SubscribeForm viewer={viewer} plan={plan} onlinePayment={onlinePayment} />
       </main>
     </div>
   );
