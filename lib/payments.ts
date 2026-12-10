@@ -43,5 +43,7 @@ export type PaymentOutcome = {
   subscription: { id: string; status: "pending" | "active" | "cancelled"; startDate: string | null; endDate: string | null };
 };
 
-/** شعار طريقة الدفع (SVG في public/payment-logos، المصدر في SOURCE.md هناك) */
-export const providerLogo = (provider: PaymentProvider) => `/payment-logos/${provider}.svg`;
+/** شعار طريقة الدفع (public/payment-logos، المصدر في SOURCE.md هناك) */
+export const providerLogo = (provider: PaymentProvider) =>
+  // معاملات: SVG الأصلي 145KB (167 مسارًا بأقنعة)، فحُوّل إلى WebP بدقة 4× حجم العرض (9.5KB)
+  `/payment-logos/${provider}.${provider === "moamalat" ? "webp" : "svg"}`;
