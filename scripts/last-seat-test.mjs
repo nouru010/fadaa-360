@@ -5,8 +5,10 @@
 //   npm run dev                       (في طرفية أخرى)
 //   npm run test:last-seat            (أو: ... -- http://localhost:3000 10 3)
 //
-// ينشئ مساحة مؤقتة وحساب مشترك مؤقت (الحجز يتطلب تسجيل الدخول)، ويحذفهم في النهاية.
+// ينشئ مساحة مؤقتة وحسابًا مؤقتًا لكل طلب (الحجز يتطلب تسجيل الدخول، والمستخدم الواحد لا يحجز
+// المساحة نفسها مرتين في اليوم — Migration 0009)، ويحذفهم في النهاية.
 import pg from "pg";
+import { cleanupMembers, signUpMember, testIp } from "./test-helpers.mjs";
 
 const baseUrl = process.argv[2] ?? "http://localhost:3000";
 const requests = Number(process.argv[3] ?? 10);
@@ -32,19 +34,15 @@ const {
   [`last-seat test ${Date.now()}`, capacity]
 );
 
-const testEmail = `last-seat-${Date.now()}@test.local`;
+const run = Date.now();
+const emails = Array.from({ length: requests }, (_, i) => `last-seat-${run}-${i + 1}@test.local`);
+const ips = emails.map((_, i) => testIp(i));
 try {
-  // حساب مؤقت عبر Better Auth: نستخدم ملف تعريف الارتباط لكل الطلبات
-  const signUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: origin },
-    body: JSON.stringify({ email: testEmail, password: "last-seat-test-pass", name: "Last Seat" }),
-  });
-  if (!signUp.ok) throw new Error(`sign-up failed: ${signUp.status} ${await signUp.text()}`);
-  const cookie = signUp.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
+  // حساب مؤقت لكل طلب عبر Better Auth (بالتتابع، قبل إطلاق الحجوزات)
+  const members = [];
+  for (const [i, email] of emails.entries()) {
+    members.push(await signUpMember({ baseUrl, origin, email, name: `Last Seat ${i + 1}`, ip: ips[i] }));
+  }
 
   // نجهّز كل الطلبات ثم نطلقها معًا
   const started = performance.now();
@@ -52,7 +50,7 @@ try {
     Array.from({ length: requests }, (_, i) =>
       fetch(`${baseUrl}/api/bookings`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: origin, Cookie: cookie },
+        headers: { "Content-Type": "application/json", Origin: origin, Cookie: members[i].cookie },
         body: JSON.stringify({
           spaceId: space.id,
           customerName: `Seat ${i + 1}`,
@@ -84,7 +82,6 @@ try {
 } finally {
   await db.query("delete from bookings where space_id = $1", [space.id]);
   await db.query("delete from spaces where id = $1", [space.id]);
-  // session/account تُحذف معه (ON DELETE CASCADE)
-  await db.query('delete from "user" where email = $1', [testEmail]);
+  await cleanupMembers(db, emails, ips);
   await db.end();
 }

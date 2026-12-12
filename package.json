@@ -11,7 +11,9 @@
     "db:seed": "tsx db/seed.ts",
     "user:create": "tsx scripts/create-user.ts",
     "staff:seed": "tsx scripts/seed-staff.ts",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "test:last-seat": "node --env-file=.env scripts/last-seat-test.mjs",
+    "test:hardening": "node --env-file=.env scripts/hardening-test.mjs",
     "prepare": "lefthook install"
   },
   "dependencies": {

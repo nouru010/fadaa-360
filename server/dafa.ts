@@ -5,8 +5,8 @@
  *   بادئته تحدد البيئة: dafa_test_ معاملات تجريبية لا تنقل مالًا، dafa_live_ حقيقية.
  * - DAFA_API_BASE_URL اختياري (الافتراضي https://dev.dafa.ly/api/v1 كما في التوثيق).
  * - ثلاث عمليات: initiate (بدء الدفع)، confirm (تأكيد OTP)، getPayment (الحالة — مصدر الحقيقة).
- * - DAFA_MOCK=true: محاكي داخلي بدل البوابة (server/dafa-mock.ts) للتطوير والعرض بدون مفتاح؛
- *   مرفوض على إنتاج Vercel.
+ * - DAFA_MOCK=true: محاكي داخلي بدل البوابة (server/dafa-mock.ts) للتطوير المحلي بدون مفتاح؛
+ *   مرفوض على أي نشر Vercel (إنتاج ومعاينة) وفي أي بناء إنتاج — isMockAllowed().
  * - كل رد غير ناجح يصبح DafaError يحمل رمز البوابة (data.code) لتحوّله الطبقة الأعلى لرسالة عربية.
  *
  * هذا الملف للخادم فقط: لا يُستورد في مكوّنات الواجهة حتى لا يتسرّب المفتاح.
@@ -27,10 +27,23 @@ type DafaConfig = { apiKey: string; baseUrl: string; environment: DafaEnvironmen
  * أمان: مفتاح تجريبي في نشر الإنتاج (VERCEL_ENV=production) يُعطّل الدفع،
  * وإلا لاستطاع أي شخص تفعيل اشتراك حقيقي بالـOTP التجريبي 111111 دون دفع.
  */
+/**
+ * المحاكي مسموح في التطوير المحلي فقط: `next dev` (NODE_ENV=development) وخارج Vercel.
+ * أي نشر على Vercel (إنتاج أو معاينة — المعاينة قد تتصل بقاعدة حقيقية) وأي بناء إنتاج (`next build`
+ * يثبّت NODE_ENV=production في الكود المبني، فيُحذف مسار المحاكي كليًا) يرفضه، وإلا لأمكن تفعيل
+ * اشتراك بلا دفع عبر مسار /api/payments/mock/:id/pay غير المسجّل.
+ */
+export function isMockAllowed(): boolean {
+  return process.env.NODE_ENV === "development" && !process.env.VERCEL && !process.env.VERCEL_ENV;
+}
+
+/** نشر الإنتاج على Vercel: لا معاملات تجريبية فيه أبدًا (مفتاح dafa_test_ أو المحاكي) */
+export const isProductionDeployment = () => process.env.VERCEL_ENV === "production";
+
 export function dafaConfig(): DafaConfig | null {
   if (process.env.DAFA_MOCK?.trim() === "true") {
-    if (process.env.VERCEL_ENV === "production") {
-      console.error("[dafa] DAFA_MOCK=true is not allowed in production; online payment is disabled");
+    if (!isMockAllowed()) {
+      console.error("[dafa] DAFA_MOCK=true is only allowed in local development (next dev); online payment is disabled");
       return null;
     }
     return { apiKey: "", baseUrl: "mock", environment: "test", mock: true };
@@ -46,7 +59,7 @@ export function dafaConfig(): DafaConfig | null {
     console.error("[dafa] DAFA_API_KEY must start with dafa_test_ or dafa_live_; online payment is disabled");
     return null;
   }
-  if (environment === "test" && process.env.VERCEL_ENV === "production") {
+  if (environment === "test" && isProductionDeployment()) {
     console.error("[dafa] a dafa_test_ key is set in production; online payment is disabled");
     return null;
   }

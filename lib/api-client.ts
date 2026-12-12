@@ -24,6 +24,8 @@ export type ApiErrorBody = {
   endDate?: string | null;
   // الدفع الإلكتروني: رمز الرفض من البوابة (مثل PAYER_INSUFFICIENT_FUNDS)
   providerCode?: string | null;
+  // 429 RATE_LIMITED: ثوانٍ حتى تُفتح نافذة جديدة (وأيضًا في ترويسة Retry-After)
+  retryAfter?: number;
 };
 
 export class ApiError extends Error {

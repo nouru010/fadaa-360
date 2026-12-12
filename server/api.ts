@@ -26,8 +26,9 @@ import { listPublicSpaces } from "./spaces";
 import { listActivePlans } from "./plans";
 import { shiftDate } from "@/lib/format";
 import { parseQrToken } from "@/lib/qr";
-import { HttpError, isDbUnavailable } from "./errors";
-import { dafaConfig, isDafaEnabled } from "./dafa";
+import { HttpError, isDbUnavailable, isUniqueViolation } from "./errors";
+import { dafaConfig, isDafaEnabled, isMockAllowed } from "./dafa";
+import { rateLimit } from "./rate-limit";
 import { MockHttpError, mockPayCard } from "./dafa-mock";
 import { checkSubscriptionPayments, confirmOtp, settlePayment, startSubscriptionPayment } from "./payments";
 
@@ -112,12 +113,22 @@ api.get("/plans", async (c) => c.json({ plans: await listActivePlans() }, 200));
 
 // ---------- POST /api/bookings ----------
 // أي مستخدم مسجّل الدخول يحجز لنفسه؛ الحجز مربوط بحسابه (bookings.user_id)
-api.post("/bookings", requireRole(), async (c) => {
+// حجز مؤكد واحد فقط لكل مستخدم في نفس المساحة ونفس اليوم (حتى لا يملأ حساب واحد المساحة).
+const DUPLICATE_BOOKING_CONSTRAINT = "bookings_user_space_date_confirmed_unique";
+const duplicateBooking = (spaceName: string, bookingDate: string) =>
+  new HttpError(
+    409,
+    "DUPLICATE_BOOKING",
+    `لديك حجز مؤكد في «${spaceName}» بتاريخ ${bookingDate}. لا يمكن حجز المساحة نفسها مرتين في اليوم نفسه؛ ألغِ حجزك من «حجوزاتي» إن أردت تغييره`
+  );
+
+api.post("/bookings", requireRole(), rateLimit("booking"), async (c) => {
   const viewer = c.get("viewer");
   const input = await parseBody(c, createBookingSchema);
 
   // كل شيء داخل معاملة واحدة: قفل صف المساحة يجعل الطلبات المتزامنة على نفس المساحة
   // تنتظر بالدور، فلا يقرأ طلبان العدد نفسه ثم يحجزان آخر مقعد معًا.
+  // الترتيب ثابت: القفل أولًا، ثم فحص التكرار، ثم عدّ السعة، ثم الإدراج.
   const booking = await db.transaction(async (tx) => {
     const [space] = await tx
       .select({ id: spaces.id, name: spaces.name, type: spaces.type, capacity: spaces.capacity, isActive: spaces.isActive })
@@ -149,6 +160,22 @@ api.post("/bookings", requireRole(), async (c) => {
       plan = p;
     }
 
+    // بعد قفل صف المساحة: أي طلب متزامن لنفس المستخدم والمساحة ينتظر هنا، ثم يرى حجز الأول
+    // المؤكَّد (كل عبارة في READ COMMITTED تقرأ أحدث ما أُكّد). الفهرس الفريد الجزئي خط دفاع أخير.
+    const [existing] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, viewer.id),
+          eq(bookings.spaceId, space.id),
+          eq(bookings.bookingDate, input.bookingDate),
+          eq(bookings.status, "confirmed")
+        )
+      )
+      .limit(1);
+    if (existing) throw duplicateBooking(space.name, input.bookingDate);
+
     const [{ value: taken }] = await tx
       .select({ value: count() })
       .from(bookings)
@@ -163,10 +190,15 @@ api.post("/bookings", requireRole(), async (c) => {
       });
     }
 
-    const [created] = await tx
+    const created = await tx
       .insert(bookings)
       .values({ ...input, planId: plan?.id ?? null, priceAtBooking: plan?.price ?? null, userId: viewer.id, customerEmail: viewer.email })
-      .returning();
+      .returning()
+      .then(([row]) => row)
+      .catch((err: unknown) => {
+        if (isUniqueViolation(err, DUPLICATE_BOOKING_CONSTRAINT)) throw duplicateBooking(space.name, input.bookingDate);
+        throw err;
+      });
     return {
       ...created,
       code: bookingCode(created.id),
@@ -427,7 +459,7 @@ const subscriptionState = (s: { status: string; endDate: string | null }, today:
 // ---------- POST /api/subscriptions ----------
 // المشترك يطلب باقة شهرية لنفسه؛ يُنشأ الاشتراك «بانتظار التفعيل» مع QR خاص به،
 // ولا يُقبل الرمز في الاستقبال حتى يفعّله الموظف بعد الدفع.
-api.post("/subscriptions", requireRole(), async (c) => {
+api.post("/subscriptions", requireRole(), rateLimit("subscription"), async (c) => {
   const viewer = c.get("viewer");
   const input = await parseBody(c, createSubscriptionSchema);
   const today = todayInLibya();
@@ -597,7 +629,7 @@ api.post("/subscriptions/:id/cancel", requireRole("reception", "admin"), async (
 // ---------- POST /api/subscriptions/:id/payments ----------
 // صاحب الاشتراك يبدأ الدفع: { provider, userIdentifier?, birthyear? }
 // الرد: needsOtp ⇒ اطلب الرمز من العميل؛ paymentPageUrl ⇒ وجّهه إلى صفحة البطاقات.
-api.post("/subscriptions/:id/payments", requireRole(), async (c) => {
+api.post("/subscriptions/:id/payments", requireRole(), rateLimit("paymentStart"), async (c) => {
   const id = uuidParam(c, "id");
   const input = await parseBody(c, initiatePaymentSchema);
   const payment = await startSubscriptionPayment(c.get("viewer"), id, input);
@@ -606,7 +638,7 @@ api.post("/subscriptions/:id/payments", requireRole(), async (c) => {
 
 // ---------- POST /api/payments/:id/confirm ----------
 // تأكيد OTP: { otp }. النجاح يعني أن البوابة أكدت الاستلام وفُعّل الاشتراك.
-api.post("/payments/:id/confirm", requireRole(), async (c) => {
+api.post("/payments/:id/confirm", requireRole(), rateLimit("paymentOtp"), async (c) => {
   const id = uuidParam(c, "id");
   const { otp } = await parseBody(c, confirmPaymentSchema);
   const outcome = await confirmOtp(c.get("viewer"), id, otp);
@@ -615,7 +647,7 @@ api.post("/payments/:id/confirm", requireRole(), async (c) => {
 
 // ---------- POST /api/subscriptions/:id/payments/check ----------
 // بعد صفحة البطاقات أو إن تأخر الإشعار: يسأل البوابة عن محاولات الدفع المعلّقة
-api.post("/subscriptions/:id/payments/check", requireRole(), async (c) => {
+api.post("/subscriptions/:id/payments/check", requireRole(), rateLimit("paymentCheck"), async (c) => {
   const id = uuidParam(c, "id");
   const outcome = await checkSubscriptionPayments(c.get("viewer"), id);
   return c.json({ payment: outcome }, 200);
@@ -625,7 +657,7 @@ api.post("/subscriptions/:id/payments/check", requireRole(), async (c) => {
 // إشعار البوابة (callback_url). غير موقّع، فلا نثق بجسمه: نأخذ transaction_id فقط
 // ونسأل البوابة عن الحالة. نرد 200 لكل ما عالجناه أو لا يخصنا، و503 إن تعذّر
 // سؤال البوابة أو قاعدة البيانات حتى تعيد الإرسال (بعد ~30 ثانية ثم ~دقيقتين).
-api.post("/payments/dafa/webhook", async (c) => {
+api.post("/payments/dafa/webhook", rateLimit("webhook", "ip"), async (c) => {
   const body = await c.req.json().catch(() => null);
   const parsed = dafaWebhookSchema.safeParse(body);
   if (!parsed.success) return c.json({ ok: false, error: "INVALID_WEBHOOK" }, 400);
@@ -641,9 +673,10 @@ api.post("/payments/dafa/webhook", async (c) => {
 });
 
 // ---------- POST /api/payments/mock/:id/pay ----------
-// صفحة البطاقات المحاكاة فقط (DAFA_MOCK=true، ممنوع على الإنتاج): تدفع ثم تحاكي إشعار البوابة.
+// صفحة البطاقات المحاكاة فقط (DAFA_MOCK=true في التطوير المحلي فقط): تدفع ثم تحاكي إشعار البوابة.
+// فحصان مستقلان: البيئة نفسها (isMockAllowed) ثم الإعداد — أي نشر على Vercel أو بناء إنتاج يرد 404.
 api.post("/payments/mock/:id/pay", async (c) => {
-  if (!dafaConfig()?.mock) throw new HttpError(404, "NOT_FOUND", "العنصر غير موجود");
+  if (!isMockAllowed() || !dafaConfig()?.mock) throw new HttpError(404, "NOT_FOUND", "العنصر غير موجود");
   const { otp } = await parseBody(c, confirmPaymentSchema);
   try {
     mockPayCard(c.req.param("id"), otp);
@@ -900,6 +933,7 @@ api.notFound((c) => c.json({ error: "NOT_FOUND", message: "المسار غير �
 api.onError((err, c) => {
   const requestId = c.get("requestId");
   if (err instanceof HttpError) {
+    if (err.status === 429 && typeof err.extra.retryAfter === "number") c.header("Retry-After", String(err.extra.retryAfter));
     return c.json({ error: err.code, message: err.message, ...err.extra, requestId }, err.status);
   }
   // التفاصيل في سجلات الخادم فقط — لا تُرسل رسائل قاعدة البيانات أو الـStack للمستخدم

@@ -18,9 +18,23 @@ export function isDbUnavailable(err: unknown): boolean {
   return false;
 }
 
+/**
+ * خرق قيد فريد بعينه (PostgreSQL 23505)، يتتبّع سلسلة cause لأن Drizzle يغلّف خطأ pg.
+ * يُستخدم لتحويل سباق نادر تجاوز الفحص المسبق إلى رد 409 مفهوم بدل 500.
+ */
+export function isUniqueViolation(err: unknown, constraint: string): boolean {
+  let current: unknown = err;
+  for (let depth = 0; current && depth < 5; depth++) {
+    const e = current as { code?: string; constraint?: string; cause?: unknown };
+    if (e.code === "23505" && e.constraint === constraint) return true;
+    current = e.cause;
+  }
+  return false;
+}
+
 export class HttpError extends Error {
   constructor(
-    public status: 400 | 401 | 403 | 404 | 409 | 503,
+    public status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
     public code: string,
     message: string,
     public extra: Record<string, unknown> = {}

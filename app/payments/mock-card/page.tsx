@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MockCardForm } from "@/components/payment/mock-card-form";
-import { dafaConfig } from "@/server/dafa";
+import { dafaConfig, isMockAllowed } from "@/server/dafa";
 import { mockPeek } from "@/server/dafa-mock";
 
 export const metadata: Metadata = { title: "صفحة دفع تجريبية | فضاء 360", robots: { index: false } };
 
-/** بديل صفحة البطاقات المصرفية لدى «دفع» في وضع المحاكاة فقط (DAFA_MOCK=true) */
+/** بديل صفحة البطاقات المصرفية لدى «دفع» في وضع المحاكاة فقط (DAFA_MOCK=true، تطوير محلي فقط) */
 export default async function MockCardPage({ searchParams }: { searchParams: Promise<{ id?: string; return?: string }> }) {
-  if (!dafaConfig()?.mock) notFound();
+  if (!isMockAllowed() || !dafaConfig()?.mock) notFound();
   const { id, return: ret } = await searchParams;
   const tx = typeof id === "string" ? mockPeek(id) : null;
   if (!id || !tx) notFound();

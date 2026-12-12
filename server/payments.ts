@@ -15,7 +15,7 @@ import { db } from "@/db";
 import { payments, subscriptions, SUBSCRIPTION_DAYS } from "@/db/schema";
 import { shiftDate } from "@/lib/format";
 import type { PaymentOutcome, PaymentProvider, StartedPayment } from "@/lib/payments";
-import { confirmPayment, DafaError, dafaConfig, getPayment, initiatePayment, sameAmount } from "./dafa";
+import { confirmPayment, DafaError, dafaConfig, getPayment, initiatePayment, isProductionDeployment, sameAmount } from "./dafa";
 import { HttpError } from "./errors";
 import { todayInLibya } from "./validation";
 import type { Viewer } from "./auth";
@@ -179,6 +179,13 @@ export async function settlePayment(dafaId: string): Promise<PaymentOutcome | nu
       .for("update");
 
     if (p.status === "paid") return { status: "paid", subscription: sub };
+
+    // دفاع أخير: معاملة تجريبية (مفتاح dafa_test_ أو المحاكي) لا تفعّل اشتراكًا على نشر الإنتاج أبدًا،
+    // مهما كان مصدرها (صف قديم، أو إعداد خاطئ، أو قاعدة مشتركة مع بيئة أخرى). تبقى معلّقة للمراجعة.
+    if ((p.isTest || remote.workspace.is_test) && isProductionDeployment()) {
+      console.error("[dafa] test payment refused in production; not activating", { dafaId, subscriptionId: p.subscriptionId });
+      return { status: "pending", subscription: sub };
+    }
 
     const amountOk = sameAmount(remote.amount, p.amount);
     const envOk = remote.workspace.is_test === p.isTest;
