@@ -41,7 +41,7 @@ Next.js 16 (App Router) + one Hono API at `/api/*` · Better Auth · Drizzle + P
 
 ## Decisions
 Newest first. Format: `YYYY-MM-DD: decision (why)`.
-- 2026-12-15: Space cards use placeholder photos, all the same size and shape (16:9 or 4:3, one ratio everywhere), until the client sends real photos (core first).
+- 2026-12-15: Space cards use placeholder photos, all the same size and shape: **4:3** landscape everywhere, until the client sends real photos (core first).
 - 2026-12-15: Names: Arabic فضاء 360 on the site (unchanged), English 360 Space in docs and chat. Both are correct; the Arabic only looked reversed in the owner's terminal.
 - 2026-12-15: Visual references: cal.com for the booking flow, airbnb.com for the space cards (owner's choice).
 - 2026-12-15: The goal, users, core, what exists and the stack were confirmed by the owner.
@@ -51,7 +51,7 @@ Newest first. Format: `YYYY-MM-DD: decision (why)`.
 - (from the repo) Dafa online payment is optional; without a key, members pay at reception.
 
 ## Open questions
-- [ ] Ask the client for real photos of each space (every desk/seat area and both meeting rooms): bright, landscape, and shot from a similar angle so the cards match.
+- [ ] Ask the client for real photos of each space (every desk/seat area and both meeting rooms): bright, **4:3 landscape** (or larger, so it can be cropped to 4:3), and shot from a similar angle so the cards match.
 
 ## Glossary
 Correct web terms for things described loosely. Format: `term: what it means (what the owner called it)`.
