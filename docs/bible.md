@@ -1,9 +1,10 @@
-# Project bible: 360 Space
+# Project bible: 360 Space (فضاء 360)
 
 > The single source of truth for *what* we're building and *how it should feel*.
 > Every Claude Code session reads this first and updates it after every decision.
 
 ## Goal
+**Name:** Arabic **فضاء 360** (shown on the site; keep it), English **360 Space** (docs and chat). Both are correct.
 A booking web app for the 360 Space coworking space (Tanmia 360, Benghazi, Libya), so members can book a desk, seat or meeting room from their phone in under a minute and reception can run the day without paper.
 **Who it's for:** members booking from their phones, reception staff checking people in, and admins managing spaces, plans and users.
 Scale (from `design.md`): ~120 members, ~40 seats/desks, 2 meeting rooms, ~60 bookings on a busy day.
@@ -40,13 +41,17 @@ Next.js 16 (App Router) + one Hono API at `/api/*` · Better Auth · Drizzle + P
 
 ## Decisions
 Newest first. Format: `YYYY-MM-DD: decision (why)`.
-- 2026-12-15: The project is called **"360 Space"** in docs and chat (owner's correction).
+- 2026-12-15: Space cards use placeholder photos, all the same size and shape (16:9 or 4:3, one ratio everywhere), until the client sends real photos (core first).
+- 2026-12-15: Names: Arabic فضاء 360 on the site (unchanged), English 360 Space in docs and chat. Both are correct; the Arabic only looked reversed in the owner's terminal.
 - 2026-12-15: Visual references: cal.com for the booking flow, airbnb.com for the space cards (owner's choice).
 - 2026-12-15: The goal, users, core, what exists and the stack were confirmed by the owner.
 - 2026-12-15: Set up the bible, the "How we work" rules and 5 project skills (rewrite, prototypes, match-reference, tweak-panel, lessons).
 - (from the repo) Ships to Vercel + Neon, not DigitalOcean.
 - (from the repo) Face recognition check-in is deferred; reception checks people in by QR code / by hand.
 - (from the repo) Dafa online payment is optional; without a key, members pay at reception.
+
+## Open questions
+- [ ] Ask the client for real photos of each space (every desk/seat area and both meeting rooms): bright, landscape, and shot from a similar angle so the cards match.
 
 ## Glossary
 Correct web terms for things described loosely. Format: `term: what it means (what the owner called it)`.
