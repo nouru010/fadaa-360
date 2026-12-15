@@ -12,7 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import { PAYMENT_PROVIDERS } from "../lib/payments";
-import { boolean, check, date, index, integer, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, index, integer, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /**
  * Migration 0003 — جداول Better Auth (user / session / account / verification).
@@ -102,6 +102,38 @@ export const verification = pgTable(
       .notNull(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)]
+);
+
+/**
+ * Migration 0009 — تحديد معدل طلبات Better Auth (/api/auth/*) في قاعدة البيانات بدل ذاكرة العملية،
+ * حتى يتشارك العدّادَ كلُّ نسخ Vercel (الذاكرة لكل نسخة على حدة فكان الحد شكليًا).
+ * الشكل كما يطلبه Better Auth (model "rateLimit"): key فريد، count، lastRequest بالمللي ثانية.
+ * Better Auth يزيد العدّاد بتحديث شرطي ذري، ويحذف الصفوف المنتهية بنفسه.
+ */
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull().unique(),
+    count: integer("count").notNull(),
+    lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+  },
+  (t) => [index("rate_limit_last_request_idx").on(t.lastRequest)]
+);
+
+/**
+ * Migration 0009 — تحديد معدل مسارات الـAPI الحساسة (الحجز، الاشتراك، الدفع، OTP، إشعار البوابة).
+ * جدول منفصل عن rate_limit: لـBetter Auth دلالة نافذة وحذف تلقائي خاصان به لا يناسبان نوافذنا.
+ * نافذة ثابتة تُحدَّث بعبارة INSERT … ON CONFLICT واحدة (ذرية عبر كل النسخ) — server/rate-limit.ts.
+ */
+export const apiRateLimits = pgTable(
+  "api_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("api_rate_limits_window_start_idx").on(t.windowStart)]
 );
 
 export const spaces = pgTable(
@@ -194,6 +226,12 @@ export const bookings = pgTable(
     // يسرّع عدّ حجوزات المساحة في يوم معيّن داخل معاملة الحجز
     index("bookings_space_date_idx").on(t.spaceId, t.bookingDate),
     index("bookings_user_idx").on(t.userId),
+    // Migration 0009: حجز مؤكد واحد لكل مستخدم في نفس المساحة ونفس اليوم (خط الدفاع الأخير
+    // بعد الفحص داخل معاملة الحجز). جزئي على confirmed: الإلغاء ثم الحجز من جديد مسموح،
+    // والحجوزات القديمة بلا حساب (user_id = NULL) لا تتعارض لأن NULL لا يساوي NULL.
+    uniqueIndex("bookings_user_space_date_confirmed_unique")
+      .on(t.userId, t.spaceId, t.bookingDate)
+      .where(sql`${t.status} = 'confirmed'`),
     check("bookings_status_valid", sql`${t.status} in ('confirmed', 'cancelled')`),
     check("bookings_notes_length", sql`char_length(${t.notes}) <= 500`),
     check("bookings_phone_format", sql`${t.customerPhone} ~ '^09[1-5][0-9]{7}$'`),
