@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+**Read `docs/bible.md` at the start of every session and update it after every decision.**
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 @AGENTS.md
@@ -39,3 +41,26 @@ Environment: copy `.env.example` to `.env` (`DATABASE_URL`, `BETTER_AUTH_SECRET`
 - **Data**: Drizzle with node-postgres. `db/index.ts` keeps a single pool, reused across dev hot reloads, with `attachDatabasePool` for Vercel. Schema: `db/schema.ts`. Migrations: `drizzle/` (generated, committed, numbered).
 - **UI**: Tailwind v4 and shadcn/ui (new-york, `components/ui`, `@/*` aliases), plus TanStack Query (`components/query-provider.tsx`) and next-themes for dark mode. For RTL, use logical spacing classes (`ms-*`, `ps-*`, `start-*`) instead of left/right.
 - **Online payment (Dafa)** is optional and only for pending subscriptions. Without `DAFA_API_KEY`, members pay at reception as before. `server/dafa.ts` is the HTTP client: it sends `X-API-Key`, takes the environment from the key prefix, and refuses a `dafa_test_` key when `VERCEL_ENV=production`. `server/payments.ts` is the only code that marks a payment paid and activates a subscription. It always re-reads `GET /payments/{id}` from Dafa and checks the amount and environment under `FOR UPDATE` locks, and it is idempotent. The webhook (`POST /api/payments/dafa/webhook`) is unsigned, so it is used only as a trigger for that check. Bank cards (`moamalat`) redirect to `payment_page_url` and come back to `/payments/return`; the other providers confirm with an OTP. Client-safe provider metadata lives in `lib/payments.ts`.
+
+## How we work
+
+- **Core first.** Build the part that makes the product useful first and polish it later. Skip anything the core doesn't need. The core is defined in `docs/bible.md`.
+- **Fast loop.** Get something running in the browser as soon as possible. After each working version, ask one question: is it useful (or fun) to use?
+- **Brainstorm first.** Before building a new feature, offer 3 options and let the owner pick.
+- **Same picture.** If a request is vague, restate it as "like X site, but Y" and confirm before building.
+- **Keep their words.** A long or angry message is information, not noise. Use the `rewrite` skill so every detail is kept.
+- **Pro words.** When the owner describes something vaguely, give the correct web term in one line and add it to the glossary in the bible. Also say what they're missing that they wouldn't know to ask about.
+- **References.** Anything visual starts from a reference. A pasted screenshot or link is the target: copy it exactly unless the owner says otherwise. Use the `match-reference` skill.
+- **Misses.** When the owner says it's wrong, first write "you wanted … / I built …", then fix it.
+- **Taste.** When the owner reacts (love or hate), save it under Taste in the bible and follow it from then on.
+- **Live values.** Spacing, colors, font sizes and animation timings live in CSS variables (`app/globals.css`), so the tweak panel can change them. Don't hard-code them in components.
+- **Subagents only for independent work**, such as separate prototypes or research, and only a few at a time. Dependent work stays in order.
+- **Honest limits.** If something can't be done well (for example, a design that needs custom illustrations), say so and offer the closest good option or a ready-made library.
+- **Small polish passes.** Change one thing at a time, and commit after each working step: conventional commits, never on `main`, and the lefthook hooks must pass.
+- **Open door.** Keep the README clear and keep small issues that anyone can pick up.
+
+## Lessons
+
+Short rules learned from corrections (added by the `lessons` skill). Newest first.
+
+- _(none yet)_
