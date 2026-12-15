@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-فضاء 360 (Fadaa 360): a booking app for a coworking space in Benghazi, Libya. Members book desks, seats and meeting rooms. Reception staff check them in by QR code. Admins manage spaces, plans and users. The whole UI is Arabic and RTL (`<html lang="ar" dir="rtl">`), and most code comments and all user-facing strings are in Arabic. `design.md` is the technical design doc, tied to the PRD's FR-xx and R-x numbers. It describes a DigitalOcean deployment, but the app actually ships to **Vercel (fra1) with Neon Postgres**.
+360 Space: a booking app for a coworking space in Benghazi, Libya. Members book desks, seats and meeting rooms. Reception staff check them in by QR code. Admins manage spaces, plans and users. The whole UI is Arabic and RTL (`<html lang="ar" dir="rtl">`), and most code comments and all user-facing strings are in Arabic. `design.md` is the technical design doc, tied to the PRD's FR-xx and R-x numbers. It describes a DigitalOcean deployment, but the app actually ships to **Vercel (fra1) with Neon Postgres**.
 
 ## Commands
 
@@ -63,4 +63,4 @@ Environment: copy `.env.example` to `.env` (`DATABASE_URL`, `BETTER_AUTH_SECRET`
 
 Short rules learned from corrections (added by the `lessons` skill). Newest first.
 
-- _(none yet)_
+- 2026-12-15: Call the project "360 Space" in docs and chat. Arabic text shows reversed in the owner's terminal, so write Arabic only where the code needs it (UI strings, comments). (Why: the owner saw the name as "360 ءاضف".)
